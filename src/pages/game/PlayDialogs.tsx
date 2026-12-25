@@ -1,0 +1,72 @@
+import { CardFace, MeldCards } from '../../components/Card';
+import { Dialog } from '../../components/ui';
+import { useMeldName } from '../../components/useMeldName';
+import { cardOf, isJoker, type CardId } from '../../game/cards';
+import { groupMeld, type Group } from '../../game/layout';
+import type { End, Meld } from '../../game/sets';
+import { useLanguage } from '../../i18n/useLanguage';
+
+export type EndOption = { end: End; meld: Meld };
+
+/** Which rank `id` takes in a straight. */
+function rankIn(meld: Meld, id: CardId) {
+  if (meld.kind === 'trio') return meld.rank;
+  const position = meld.low + meld.cards.indexOf(id);
+  return position === 14 ? 1 : position;
+}
+
+/** Shows both possible results when a joker, or an ace, fits at either end of a straight. */
+export function EndDialog({ options, onPick, onClose }: { options: EndOption[]; onPick: (end: End) => void; onClose: () => void }) {
+  const { t, rank } = useLanguage();
+  const read = useMeldName();
+  const joker = options[0].meld.cards.find(isJoker);
+  // the low end belongs on the left, as in the straight itself
+  const sorted = [...options].sort((a, b) => (a.end === b.end ? 0 : a.end === 'low' ? -1 : 1));
+  // without a joker that moves, it is an ace
+  const moves = joker !== undefined && rankIn(options[0].meld, joker) !== rankIn(options[1].meld, joker);
+  return (
+    <Dialog title={t(moves ? 'jokerWhere' : 'aceWhere')} onClose={onClose}>
+      <div dir="ltr" className="flex flex-wrap gap-2.5">
+        {sorted.map(({ end, meld }) => (
+          <button key={end} type="button" aria-label={moves ? t('asCard', { rank: rank(rankIn(meld, joker)) }) : read(meld)} onClick={() => onPick(end)}
+            className="flex min-w-36 flex-1 flex-col items-center gap-2 overflow-hidden rounded-[14px] bg-mist px-1 py-3 text-[15px] font-bold">
+            {meld.cards.length > 4 ? <LongMeld meld={meld} end={end} /> : <MeldCards meld={meld} width={34} />}
+            {moves && t('asCard', { rank: rank(rankIn(meld, joker)) })}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn text-ink" onClick={onClose}>{t('cancel')}</button>
+    </Dialog>
+  );
+}
+
+/** Only the end that differs, as a longer straight doesn't fit twice. */
+function LongMeld({ meld, end }: { meld: Meld; end: End }) {
+  const cards = end === 'low' ? meld.cards.slice(0, 4) : meld.cards.slice(-4);
+  return (
+    <span className="flex items-center gap-0.5">
+      {end === 'high' && '…'}
+      {cards.map(id => <CardFace key={id} id={id} standsFor={cardOf(id).joker ? rankIn(meld, id) : null} className="w-7" />)}
+      {end === 'low' && '…'}
+    </span>
+  );
+}
+
+export function LayDownDialog({ groups, left, onLay, onClose }: { groups: Group[]; left: number; onLay: () => void; onClose: () => void }) {
+  const { t } = useLanguage();
+  const read = useMeldName();
+  return (
+    <Dialog title={t('layTitle')} onClose={onClose}>
+      {groups.map(group => {
+        const meld = groupMeld(group);
+        return <span key={group.cards.join()} role="img" aria-label={read(meld)} className="self-start rounded-lg bg-mist p-1.5"><MeldCards meld={meld} width={44} /></span>;
+      })}
+      <p>{left > 0 ? t('layKeep', { n: left }) : t('layAll')}</p>
+      {left > 0 && <p>{t('layAfter')}</p>}
+      <div className="flex gap-2">
+        <button type="button" className="btn btn-light flex-1" onClick={onClose}>{t('notYet')}</button>
+        <button type="button" className="btn btn-main flex-1" onClick={onLay}>{t('layDown')}</button>
+      </div>
+    </Dialog>
+  );
+}

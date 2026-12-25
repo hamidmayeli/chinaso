@@ -1,0 +1,86 @@
+import type { Language } from './format';
+
+export type RulesSection = { title: string; points: string[] };
+
+export const rules: Record<Language, RulesSection[]> = {
+  en: [
+    { title: 'The goal', points: [
+      'There are seven hands. Whoever has the fewest points after the last one wins.',
+      'An express game has five: it leaves out hands 4 and 5.',
+      'Get rid of your cards early: the cards you still hold when someone goes out count against you.',
+    ] },
+    { title: 'Sets', points: [
+      'A three-of-a-kind is three or more cards of the same rank, in any suits.',
+      'A straight is three or more cards of one suit in a row. The ace is either low or high, so king, ace, 2 is not a straight.',
+      'Each hand requires certain sets. You see them at the top of the screen.',
+    ] },
+    { title: 'Your turn', points: [
+      'Draw a card from the deck, or take the top discard.',
+      'If you have all the sets of the hand, you can lay them down together. After that, you can add cards to any set on the table, also on later turns.',
+      'You can\'t lay down more sets than the hand requires.',
+      'End your turn with a discard. You can\'t discard a card that you took from the discards in the same turn, unless it is your last one.',
+    ] },
+    { title: 'Taking a discard outside your turn', points: [
+      'If the current player draws from the deck, others may have the discard. The nearest player clockwise from the current one goes first.',
+      'You get one more card and don\'t discard for it.',
+      'You can\'t do this with your own discard, or after you have laid down.',
+    ] },
+    { title: 'Jokers', points: [
+      'A joker stands for any card. A set can have only one.',
+      'If you have laid down and hold the exact card that a joker stands for in a straight, you can put it in the joker\'s place. The joker then moves to an end of the same straight.',
+    ] },
+    { title: 'Going out', points: [
+      'The hand is over when someone has no cards left. A final discard is allowed, but not needed.',
+      'It also ends when there are no cards left to draw. Then everyone gets the points in their hand.',
+      'Chinaso! If you go out in the same turn as you lay down, and nobody had laid down before you, everyone\'s points for that hand double.',
+    ] },
+    { title: 'Points', points: [
+      'Cards 2 to 10 count as their number. Jacks, queens and kings are 10, aces 20, and jokers 50.',
+      'Whoever goes out gets 0.',
+    ] },
+    { title: 'If someone is away', points: [
+      'The game waits 30 seconds for an offline player, then skips their turn. If they had already drawn, a card is discarded for them. After three missed turns in a row they are out of the game.',
+      'Locking your phone or reloading the page is fine: you get your seat and cards back.',
+    ] },
+  ],
+  fa: [
+    { title: 'هدف بازی', points: [
+      'بازی هفت دست دارد. هر کس بعد از دست آخر کمترین امتیاز را داشته باشد برنده است.',
+      'بازی کوتاه پنج دست دارد: دست‌های ۴ و ۵ را ندارد.',
+      'زود از دست کارت‌هایت خلاص شو: وقتی کسی کارت‌هایش را تمام کند، کارت‌های مانده در دستت به امتیازت اضافه می‌شود.',
+    ] },
+    { title: 'گروه‌ها', points: [
+      'سه‌تایی یعنی سه کارت یا بیشتر با یک عدد، از هر خالی.',
+      'ردیف یعنی سه کارت یا بیشتر از یک خال و پشت سر هم. آس یا اول ردیف است یا آخر آن، پس شاه، آس، ۲ ردیف نیست.',
+      'هر دست گروه‌های مشخصی می‌خواهد که بالای صفحه نوشته شده است.',
+    ] },
+    { title: 'نوبت تو', points: [
+      'یک کارت از دسته بردار، یا کارت روی زمین را بردار.',
+      'اگر همهٔ گروه‌های لازم را داری، می‌توانی آن‌ها را با هم بچینی. بعد از آن می‌توانی به هر گروهی روی میز کارت اضافه کنی، در نوبت‌های بعد هم همین‌طور.',
+      'بیشتر از گروه‌های لازم همان دست نمی‌توانی بچینی.',
+      'نوبتت را با انداختن یک کارت تمام کن. کارتی را که همین حالا از زمین برداشته‌ای در همین نوبت نمی‌توانی بیندازی، مگر اینکه آخرین کارتت باشد.',
+    ] },
+    { title: 'برداشتن کارت زمین خارج از نوبت', points: [
+      'اگر بازیکنی که نوبتش است از دسته بردارد، بقیه می‌توانند کارت زمین را بخواهند. نزدیک‌ترین بازیکن بعد از او، به ترتیب ساعت‌گرد، اولویت دارد.',
+      'یک کارت بیشتر می‌گیری و به جایش کارتی نمی‌اندازی.',
+      'کارتی را که خودت انداخته‌ای نمی‌توانی برداری. بعد از چیدن هم این کار ممکن نیست.',
+    ] },
+    { title: 'جوکر', points: [
+      'جوکر جای هر کارتی را می‌گیرد. هر گروه فقط یک جوکر می‌تواند داشته باشد.',
+      'اگر کارت‌هایت را چیده‌ای و دقیقاً همان کارتی را داری که جوکر در یک ردیف به جایش نشسته، می‌توانی آن را جای جوکر بگذاری. جوکر به یک سر همان ردیف می‌رود.',
+    ] },
+    { title: 'تمام کردن دست', points: [
+      'وقتی کسی کارتی در دست نداشته باشد، آن دست تمام است. انداختن کارت آخر مجاز است ولی لازم نیست.',
+      'اگر کارتی برای برداشتن نماند هم دست تمام می‌شود. آن وقت هر کس امتیاز کارت‌های مانده در دستش را می‌گیرد.',
+      'چیناسو! اگر در همان نوبتی که می‌چینی همهٔ کارت‌هایت تمام شود و پیش از تو کسی نچیده باشد، امتیاز همه در آن دست دو برابر می‌شود.',
+    ] },
+    { title: 'امتیازها', points: [
+      'کارت‌های ۲ تا ۱۰ به اندازهٔ عددشان امتیاز دارند. سرباز، بی‌بی و شاه ۱۰، آس ۲۰ و جوکر ۵۰ امتیاز دارد.',
+      'کسی که کارت‌هایش را تمام کند ۰ می‌گیرد.',
+    ] },
+    { title: 'اگر کسی نباشد', points: [
+      'بازی ۳۰ ثانیه منتظر بازیکن آفلاین می‌ماند و بعد از نوبتش می‌گذرد. اگر کارت برداشته باشد، یک کارت به جایش انداخته می‌شود. بعد از سه نوبت پشت سر هم، از بازی بیرون می‌رود.',
+      'قفل کردن گوشی یا بارگذاری دوبارهٔ صفحه اشکالی ندارد: جا و کارت‌هایت را پس می‌گیری.',
+    ] },
+  ],
+};

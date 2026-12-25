@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+
+/* a small phone, or one with the browser's bars showing */
+@custom-variant short (@media (max-height: 700px));
+
+@theme {
+  --font-sans: 'Vazirmatn Variable', system-ui, sans-serif;
+  --font-title: 'Lalezar', 'Vazirmatn Variable', system-ui, sans-serif;
+
+  --color-felt: #0a6670;
+  --color-deep: #084a52;
+  --color-line: #2b8089;
+  --color-faded: #1d5d65;
+  --color-soft: #d3ecee;
+  --color-mist: #dcebed;
+  --color-ink: #12292d;
+  --color-pip: #c2183a;
+  --color-saffron: #ffc83d;
+  --color-fresh: #8fe3ea;
+}
+
+@layer base {
+  html {
+    background: var(--color-felt);
+    color: white;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    /* no pull-to-refresh: it is too easily done in the middle of a game */
+    overscroll-behavior-y: none;
+  }
+  h1, h2 {
+    font-family: var(--font-title);
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  button, a {
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-fresh);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply flex min-h-12 items-center justify-center rounded-xl px-3.5 py-2 text-center font-bold;
+  }
+  .btn-main {
+    @apply bg-saffron text-ink;
+  }
+  .btn-quiet {
+    @apply bg-line text-white;
+  }
+  .btn-light {
+    @apply bg-mist text-ink;
+  }
+  .btn-danger {
+    @apply bg-transparent text-pip;
+  }
+  .btn:disabled {
+    @apply bg-faded text-[#a9cdd1];
+  }
+  .btn-light:disabled {
+    @apply bg-mist text-[#5b7478];
+  }
+  .sheet::backdrop {
+    background: rgb(4 38 43 / 0.62);
+  }
+  .card-back {
+    border: 4px solid white;
+    background: repeating-conic-gradient(var(--color-pip) 0 25%, #e0506b 0 50%) 0 0 / 14px 14px;
+    box-shadow: 3px 3px 0 #cfe3e5, 6px 6px 0 #9fc4c8;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition: transform 120ms ease-out;
+  }
+}

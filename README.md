@@ -1,1 +1,53 @@
 # chinaso
+
+The card game [Chinaso](https://markgutierrez.com/chinaso/) for 2 to 10 people in the same room, each on their own phone. In English and Farsi.
+
+One person opens a room and plays along. The others scan the QR code or type the 9-digit room code. There are no accounts and there is no server of our own: the game runs in the host's browser, and the phones talk to it directly over WebRTC. The public [PeerJS](https://peerjs.com/) service only helps them find each other.
+
+## Development
+
+```sh
+pnpm install
+pnpm dev      # http://localhost:5173
+pnpm test
+pnpm lint
+pnpm build    # type check, then build into dist/
+```
+
+To try it on one computer, open the host in one browser and join from a private window. Two tabs of the same browser share their storage, so they count as the same player.
+
+Phones on the same network can open the dev server by its IP address, but installing the app and keeping the screen on only work over HTTPS.
+
+## How it works
+
+| Folder | What is in it |
+| --- | --- |
+| `src/game` | The rules as pure functions. `engine.ts` applies an action to the game or refuses it, `view.ts` makes what one player may see, `layout.ts` is how a player arranged their hand. |
+| `src/multiplayer` | `hostSession.ts` owns the game and the players, `guestSession.ts` is the other phones. `transport.ts` is the only file that knows PeerJS; tests replace it with `src/test/fakeNetwork.ts`. |
+| `src/pages`, `src/components` | The screens. Host and guests use the same ones. |
+| `src/i18n` | All texts, in English and Farsi. |
+
+- **Only the host's phone knows the whole game.** Every player is sent their own view, without the other hands or the order of the deck. Someone who takes the host's phone apart could still see everything.
+- **The game is saved on the host's phone after every change.** After a reload or a crash, "Resume your game" on the home page opens the same room again. Other phones keep trying for a while and then show "Try again".
+- **A secret token gives a player their seat back** when they reload. If it is lost, they can ask for their seat, and the host decides.
+- **An offline player is skipped** after 30 seconds, and removed at the third turn in a row. Nobody is skipped while the host has no guest online at all.
+- Raise `PROTOCOL` in `protocol.ts` when older pages can no longer talk to newer ones, and `VERSION` in `savedGame.ts` when an old saved game can't be continued.
+
+### House rules
+
+- If more than one player wants a discard, the first one clockwise from the current player gets it. In the original, counting starts from the dealer.
+- Going out in one turn is a chinaso, also when the last card is discarded.
+- 2 to 5 players use 2 decks, 6 to 8 use 3, and 9 or 10 use 4. Every deck has 2 jokers.
+
+The rest is in the app under "How to play".
+
+## Deploying to Cloudflare Pages
+
+It is a static site, served from the root of its domain.
+
+- Build command: `pnpm build`
+- Output directory: `dist`
+- Node.js version: from `.node-version`
+- Custom domain: `chinaso.mayeli.uk`
+
+Players get a new version from a button on the home page, never in the middle of a game.
