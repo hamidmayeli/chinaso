@@ -8,17 +8,18 @@ export default function Piles({ view, game, onDraw }: Pick<PlayProps, 'view' | '
   const top = game.topDiscard;
   const by = game.offer?.by;
   const box = 'flex min-w-0 flex-1 items-center justify-center gap-4 rounded-[14px] px-2 py-2 text-start text-[15px] leading-tight font-bold';
-  const look = (live: boolean) => `${box} ${live ? 'bg-white text-ink' : 'bg-deep text-white'}`;
+  const look = (live: boolean) => `${box} ${live ? 'live-pile bg-white text-ink' : 'bg-deep text-white'}`;
   const deck = (
     <>
-      <span aria-hidden="true" className="card-back h-[62px] w-[46px] shrink-0 rounded-[9px]" />
+      <span data-spot="deck" aria-hidden="true" className="card-back h-[62px] w-[46px] shrink-0 rounded-[9px]" />
       <span>{t('deck')}<br /><span className="font-semibold">{t('left', { n: game.deckCount })}</span></span>
     </>
   );
   const discard = (
     <>
-      {top === null ? <span className="h-[62px] w-[48px] shrink-0 rounded-[9px] border-2 border-dashed border-line" />
-        : <CardFace id={top} className="w-[48px] ring-1 ring-[#9fb4b7]" />}
+      {top === null ? <span data-spot="discard" className="h-[62px] w-[48px] shrink-0 rounded-[9px] border-2 border-dashed border-line" />
+        // a new element for each card, as useCardMotion still needs the old one
+        : <CardFace key={top} id={top} spot="discard" className="w-[48px] ring-1 ring-[#9fb4b7]" />}
       <span className="min-w-0">
         {onDraw && game.canTakeDiscard ? t('take') : t('discardPile')}
         {by && <><br /><bdi className="block truncate font-semibold">{by === view.you ? t('yours') : nameOf(view, by)}</bdi></>}

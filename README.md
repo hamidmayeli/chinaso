@@ -36,6 +36,7 @@ Phones on the same network can open the dev server by its IP address, but instal
 ### House rules
 
 - If more than one player wants a discard, the first one clockwise from the current player gets it. In the original, counting starts from the dealer.
+- With the required sets on the table, a player may lay down more sets, at the same time or on a later turn. The original forbids this.
 - Going out in one turn is a chinaso, also when the last card is discarded.
 - 2 to 5 players use 2 decks, 6 to 8 use 3, and 9 or 10 use 4. Every deck has 2 jokers.
 

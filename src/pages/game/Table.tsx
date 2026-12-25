@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { playYourTurn } from '../../components/sounds';
+import { CardFace } from '../../components/Card';
 import { Bottom, Header, Screen } from '../../components/ui';
 import { useSecondsLeft } from '../../components/useSecondsLeft';
 import type { CardId } from '../../game/cards';
-import { matchesHand, type TableSet } from '../../game/engine';
+import { hasRequiredSets, missingSets, type TableSet } from '../../game/engine';
 import { addGroup, fitsGroup, groupMeld, looseCards, moveCard, removeGroup, sortLayout, type Group } from '../../game/layout';
 import { placements, readings, type End } from '../../game/sets';
 import type { TextKey } from '../../i18n/en';
@@ -17,6 +18,7 @@ import Players from './Players';
 import { EndDialog, LayDownDialog, type EndOption } from './PlayDialogs';
 import TableSets from './TableSets';
 import { nameOf, type PlayProps } from './types';
+import { useCardMotion } from './useCardMotion';
 import { useLayout } from './useLayout';
 
 type Asking = { options: EndOption[]; pick: (end: End) => void; moment: string | null }; // moment: only while the turn is there
@@ -41,12 +43,13 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
   const single = picked.length === 1 ? picked[0] : null;
   const melds = layout.groups.map(groupMeld);
   // nobody goes out while others may still get a card
-  const mustWait = offer !== null && loose.length <= (isDown ? 1 : 0);
-  const canLay = canPlay && !isDown && !mustWait && matchesHand(hand.number, melds);
+  const mustWait = offer !== null && (isDown ? loose.length === 0 || game.cards.length === 1 : loose.length === 0 && hasRequiredSets(hand.number, melds));
+  const canLay = canPlay && !mustWait && melds.length > 0 && (isDown || hasRequiredSets(hand.number, melds));
   const claiming = offer?.canClaim && !view.paused;
   const claimOpen = claiming && (offer.answer === null || changing === offer.id);
   const at = { turn: turn.id, step: turn.step };
   const { number } = hand;
+  const root = useCardMotion(game, view.you);
   const moment = `${turn.id}.${turn.step}`;
 
   useEffect(() => {
@@ -91,6 +94,7 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
 
   const fitsSomewhere = single !== null && game.table.some(set => placements(set.meld, single).length > 0);
   const mustKeep = single !== null && single === turn.keep;
+  const missing = missingSets(hand.number, melds);
   const need = handNeed(t, hand);
   const lastEvent = game.events.at(-1);
 
@@ -104,14 +108,16 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
       if (isDown) return 'fitsNone';
     }
     if (canLay) return 'yourTurnReady';
-    const count = (kind: string) => melds.filter(meld => meld.kind === kind).length;
-    if (!isDown && (count('trio') > hand.trios || count('straight') > hand.straights)) return 'tooManyGroups';
+    if (!isDown && melds.length > 0 && missing.trios + missing.straights > 0) return 'stillNeed';
     if (offer) return 'waitClaims';
     return isDown ? 'yourTurnDown' : 'yourTurnPlay';
   };
 
   return (
-    <Screen fixed>
+    <Screen fixed ref={root}>
+      {/* what useCardMotion shows; everybody saw these cards */}
+      <div hidden>{game.events.map(event => 'card' in event && <CardFace key={event.id} id={event.card} spot={`face:${event.card}`} className="w-full" />)}</div>
+      {canDraw && <div key={turn.id} aria-hidden="true" className="turn-banner"><span>{t('yourTurn')}</span></div>}
       <Header title={t('handTitle', { n: number })} onMenu={onMenu}>{isDown ? t('youAreDown') : need}</Header>
       <Players view={view} game={game} />
       <TableSets view={view} game={game} picked={canPlay && isDown ? single : null} canHide={!!claimOpen} onPlay={playOn} />
@@ -120,7 +126,7 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
         {lastEvent && <p className={`truncate text-sm text-soft ${claimOpen ? 'short:hidden' : ''}`}>{eventText(language, lastEvent, nameOf(view, lastEvent.seat))}</p>}
         {view.paused ? <Paused names={list(view.players.filter(p => !p.online && !game.players.some(g => g.id === p.id && g.gone)).map(p => p.name))} onContinue={host?.session.continueGame} />
           : view.away ? <Away view={view} onSkip={host?.session.skipNow} />
-            : <p className="font-semibold">{myTurn ? t(advice(), { need }) : t('playing', { name: nameOf(view, turn.seat) })}</p>}
+            : <p className="font-semibold">{myTurn ? t(advice(), { need: handNeed(t, missing) ?? '' }) : t('playing', { name: nameOf(view, turn.seat) })}</p>}
       </div>
 
       {claiming ? (
@@ -143,12 +149,8 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
         </div>
         {/* a small screen needs the room for the question; none of this is urgent then */}
         <div className={`flex shrink-0 gap-2 ${claimOpen ? 'short:hidden' : ''}`}>
-          {!isDown && (
-            <>
-              <button type="button" className="btn btn-quiet flex-1" disabled={readings(picked).length === 0} onClick={() => makeGroup(picked)}>{t('group')}</button>
-              <button type="button" className="btn btn-main flex-1" disabled={!canLay} onClick={() => setLayingDown(turn.id)}>{t('layDown')}</button>
-            </>
-          )}
+          <button type="button" className="btn btn-quiet flex-1" disabled={readings(picked).length === 0} onClick={() => makeGroup(picked)}>{t('group')}</button>
+          <button type="button" className="btn btn-main flex-1" disabled={!canLay} onClick={() => setLayingDown(turn.id)}>{t('layDown')}</button>
           <button type="button" className="btn btn-quiet flex-1" disabled={!canPlay || single === null || mustKeep || offer !== null} onClick={discard}>{t('discard')}</button>
         </div>
       </Bottom>
@@ -159,7 +161,7 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
           asking.pick(end);
         }} />
       )}
-      {layingDown === turn.id && canLay && <LayDownDialog groups={layout.groups} left={loose.length} onLay={layDown} onClose={() => setLayingDown(null)} />}
+      {layingDown === turn.id && canLay && <LayDownDialog groups={layout.groups} left={loose.length} isFirst={!isDown} onLay={layDown} onClose={() => setLayingDown(null)} />}
     </Screen>
   );
 }

@@ -14,7 +14,7 @@ export function createFakeNetwork() {
   let host: { roomId: string; handlers: HostHandlers } | undefined;
   let nextConn = 0;
   let hostError: NetError | undefined;
-  let guestError: NetError | undefined;
+  let guestError: NetError | 'hangs' | undefined;
   const links = new Map<string, Link>();
   const rooms: Room[] = []; // every attempt to open one
 
@@ -85,7 +85,7 @@ export function createFakeNetwork() {
       },
     };
     queueMicrotask(() => {
-      if (over) return;
+      if (over || guestError === 'hangs') return;
       if (guestError || host?.roomId !== roomId) {
         over = true;
         return handlers.onError(guestError ?? 'not-found');
@@ -111,7 +111,8 @@ export function createFakeNetwork() {
   return {
     openHost, openGuest, connect, rooms, attempts,
     failHost: (error?: NetError) => { hostError = error; },
-    failGuests: (error?: NetError) => { guestError = error; },
+    /** `hangs`: there is no answer at all. */
+    failGuests: (error?: NetError | 'hangs') => { guestError = error; },
     /** Every guest loses its connection, as when WiFi drops. */
     loseGuests: () => [...guests].forEach(guest => guest.lose()),
   };

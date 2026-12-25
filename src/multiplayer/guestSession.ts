@@ -35,7 +35,7 @@ export interface GuestSession {
 
 const PREFIX = 'chinaso.room.';
 const MAX_ROOMS = 5;
-const DELAYS = [1_000, 2_000, 4_000, 8_000];
+const DELAYS = [1_000, 2_000, 4_000, 8_000, 15_000];
 const GIVE_UP_AFTER = 120_000;
 const LONG_LOCK = 10_000; // the host drops a silent phone after 15 s
 
@@ -194,9 +194,14 @@ export function createGuestSession({ roomId, name, open }: { roomId: string; nam
     const longLock = Date.now() - hiddenAt > LONG_LOCK;
     hiddenAt = Infinity;
     const { status } = snapshot;
-    const waiting = !transport && (status === 'reconnecting' || status === 'lost');
+    const waiting = status === 'reconnecting' || status === 'lost'; // an attempt under way may well hang
     const inUse = status === 'joined' || status === 'connecting' || status === 'reconnecting' || status === 'choosing' || status === 'asking';
     if (waiting || (inUse && longLock)) start();
+  };
+
+  // no need to sit out a long wait when the network is back
+  const onOnline = () => {
+    if (snapshot.status === 'reconnecting' || snapshot.status === 'lost') start();
   };
 
   return {
@@ -207,6 +212,7 @@ export function createGuestSession({ roomId, name, open }: { roomId: string; nam
     getSnapshot: () => snapshot,
     start() {
       document.addEventListener('visibilitychange', onVisibilityChange);
+      window.addEventListener('online', onOnline);
       start();
     },
     act: action => send(action),
@@ -222,6 +228,7 @@ export function createGuestSession({ roomId, name, open }: { roomId: string; nam
     },
     close() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
       stop();
     },
   };

@@ -53,10 +53,10 @@ export function Hand({ layout, picked, onTap, onSort, onMove }: {
           {loose.map(id => {
             const isPicked = picked.includes(id);
             return (
-              <button key={id} type="button" aria-label={card(id)} aria-pressed={isPicked} onClick={() => onTap(id)}
+              <button key={id} type="button" aria-label={card(id)} aria-pressed={isPicked} data-fresh={layout.fresh.includes(id)} onClick={() => onTap(id)}
                 className={`lift rounded-[14%/11%] shadow-[0_2px_0_rgb(4_38_43/0.45)] ${isPicked ? '-translate-y-1.5 ring-3 ring-saffron'
                   : layout.fresh.includes(id) ? 'ring-3 ring-fresh' : ''}`}>
-                <CardFace id={id} className="w-full" />
+                <CardFace id={id} spot={`card:${id}`} className="w-full" />
               </button>
             );
           })}

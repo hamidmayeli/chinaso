@@ -52,7 +52,7 @@ function LongMeld({ meld, end }: { meld: Meld; end: End }) {
   );
 }
 
-export function LayDownDialog({ groups, left, onLay, onClose }: { groups: Group[]; left: number; onLay: () => void; onClose: () => void }) {
+export function LayDownDialog({ groups, left, isFirst, onLay, onClose }: { groups: Group[]; left: number; isFirst: boolean; onLay: () => void; onClose: () => void }) {
   const { t } = useLanguage();
   const read = useMeldName();
   return (
@@ -62,7 +62,7 @@ export function LayDownDialog({ groups, left, onLay, onClose }: { groups: Group[
         return <span key={group.cards.join()} role="img" aria-label={read(meld)} className="self-start rounded-lg bg-mist p-1.5"><MeldCards meld={meld} width={44} /></span>;
       })}
       <p>{left > 0 ? t('layKeep', { n: left }) : t('layAll')}</p>
-      {left > 0 && <p>{t('layAfter')}</p>}
+      {left > 0 && isFirst && <p>{t('layAfter')}</p>}
       <div className="flex gap-2">
         <button type="button" className="btn btn-light flex-1" onClick={onClose}>{t('notYet')}</button>
         <button type="button" className="btn btn-main flex-1" onClick={onLay}>{t('layDown')}</button>

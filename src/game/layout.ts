@@ -44,7 +44,7 @@ export function follow(before: Layout, cards: CardId[], hand = before.hand): Lay
       .map(group => (group.cards.every(id => cards.includes(id)) ? group : { ...group, cards: group.cards.filter(id => cards.includes(id)) }))
       .filter(group => readAs(group.cards, group.end)),
     // a whole new hand is not news
-    fresh: added.length > 2 ? [] : added.length > 0 ? added : layout.fresh.filter(id => cards.includes(id)),
+    fresh: added.length > 2 ? [] : added, // until this player plays
   };
 }
 

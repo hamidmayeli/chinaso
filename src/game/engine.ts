@@ -29,7 +29,7 @@ export type Turn = {
   step: number; // goes up with everything the player does
   seat: Seat;
   drawn: { card: CardId; from: 'deck' | 'discard' } | null;
-  laidDown: boolean; // in this very turn
+  laidDown: boolean; // for the first time, in this very turn
 };
 
 export type Hand = {
@@ -88,7 +88,7 @@ export type SystemAction =
 
 export const refusals = [
   'stale', 'notYourTurn', 'drawFirst', 'alreadyDrew', 'mustTake', 'noDiscard', 'notYourCard', 'badSet', 'wrongSets',
-  'alreadyDown', 'notDown', 'doesNotFit', 'sameCard', 'waitForClaims', 'cannotClaim', 'ownDiscard',
+  'notDown', 'doesNotFit', 'sameCard', 'waitForClaims', 'cannotClaim', 'ownDiscard',
 ] as const;
 export type Refusal = (typeof refusals)[number];
 
@@ -351,29 +351,36 @@ function layDown(game: Game, sets: { cards: CardId[]; end: End }[]) {
   const { hand } = game;
   const { turn, down } = hand;
   const cards = sets.flatMap(set => set.cards);
-  check(!down.includes(turn.seat), 'alreadyDown');
   check(new Set(cards).size === cards.length && cards.every(card => hand.hands[turn.seat].includes(card)), 'notYourCard');
   const melds = sets.map(set => {
     const meld = readAs(set.cards, set.end);
     check(meld !== undefined, 'badSet');
     return meld;
   });
-  check(matchesHand(hand.number, melds), 'wrongSets');
+  const isFirst = !down.includes(turn.seat);
+  check(melds.length > 0 && (!isFirst || hasRequiredSets(hand.number, melds)), 'wrongSets');
   const left = hand.hands[turn.seat].filter(card => !cards.includes(card));
   check(left.length > 0 || hand.offer === null, 'waitForClaims');
 
   hand.hands[turn.seat] = left;
   for (const meld of melds) hand.table.push({ id: hand.table.length + 1, owner: turn.seat, meld });
-  down.push(turn.seat);
-  turn.laidDown = true;
+  if (isFirst) {
+    down.push(turn.seat);
+    turn.laidDown = true;
+  }
   log(game, { type: 'laidDown', seat: turn.seat });
   if (left.length === 0) goOut(game);
 }
 
-/** Exactly the sets that this hand requires, no more and no fewer. */
-export function matchesHand(number: number, melds: Meld[]) {
+/** The sets that a player still needs before laying down for the first time. More sets than required are fine. */
+export function missingSets(number: number, melds: Meld[]) {
   const { trios, straights } = HANDS[number - 1];
-  return melds.length === trios + straights && melds.filter(meld => meld.kind === 'trio').length === trios;
+  const count = (kind: Meld['kind']) => melds.filter(meld => meld.kind === kind).length;
+  return { trios: Math.max(0, trios - count('trio')), straights: Math.max(0, straights - count('straight')) };
+}
+export function hasRequiredSets(number: number, melds: Meld[]) {
+  const { trios, straights } = missingSets(number, melds);
+  return trios + straights === 0;
 }
 
 function playCard(game: Game, { card, set: setId, end }: { card: CardId; set: number; end: End }) {

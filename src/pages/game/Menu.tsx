@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HelpButton } from '../../components/ConnectionHelp';
 import RoomCode from '../../components/RoomCode';
 import { isSoundOn, setSound } from '../../components/sounds';
 import { Choice, Dialog, LanguageChoice } from '../../components/ui';
@@ -45,6 +46,7 @@ export default function Menu({ view, roomId, host, onLeave, onClose, joinable }:
       {view.game && (
         <>
           <RoomCode roomId={roomId} />
+          {host && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
           {!joinable && <p role="alert" className="text-[15px]">{t('notJoinable')}</p>}
           <section aria-label={t('players')}>
             <ul className="flex flex-col divide-y divide-mist">

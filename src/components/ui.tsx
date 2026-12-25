@@ -1,12 +1,12 @@
-import { use, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { use, useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { useLanguage } from '../i18n/useLanguage';
 import { Notice } from './notice';
 
 /** A page as wide as a phone. `fixed` fills the screen exactly, so that only its parts scroll. */
-export function Screen({ children, fixed = false }: { children: ReactNode; fixed?: boolean }) {
+export function Screen({ children, fixed = false, ref }: { children: ReactNode; fixed?: boolean; ref?: Ref<HTMLDivElement> }) {
   const notice = use(Notice);
   return (
-    <div className={`mx-auto flex w-full max-w-[480px] flex-col gap-2.5 bg-felt px-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${fixed ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
+    <div ref={ref} className={`mx-auto flex w-full max-w-[480px] flex-col gap-2.5 bg-felt px-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${fixed ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
       <div role="status" className={notice ? 'shrink-0 rounded-xl bg-ink px-3 py-1.5 text-center text-sm font-semibold' : 'hidden'}>{notice}</div>
       {children}
     </div>
@@ -62,6 +62,7 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
       ref={ref}
       aria-labelledby={titleId}
       onCancel={event => {
+        if (event.target !== event.currentTarget) return; // meant for a dialog inside this one
         event.preventDefault();
         onClose();
       }}

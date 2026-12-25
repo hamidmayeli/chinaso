@@ -1,4 +1,5 @@
 import type { DataConnection, Peer } from 'peerjs';
+import { randomId } from './random';
 
 /**
  * `service`: the matchmaker can't be reached; `not-found`: nobody hosts this room; `taken`: the room code is in use;
@@ -49,7 +50,13 @@ const PING_EVERY = 5_000;
 const SILENCE_LIMIT = 15_000;
 const SLEEP_LIMIT = 10_000;
 const OPEN_TIMEOUT = 15_000;
-const RECONNECT_EVERY = 2_000;
+/**
+ * The service refuses an address that connects too often (429), and everyone in the room has the same one. So each
+ * attempt in a row waits longer.
+ */
+const RETRY_DELAYS = [2_000, 4_000, 8_000, 15_000, 30_000];
+const MAX_REOPEN_DELAY = 15_000;
+const retryDelay = (attempt: number) => RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
 const RECONNECT_TIMEOUT = 10_000;
 const FLUSH_TIME = 500;
 /**
@@ -111,11 +118,21 @@ export const openHost: OpenHost = ({ roomId, token, reopen }, handlers) => {
   let ready = false;
   let timer: ReturnType<typeof setTimeout> | undefined; // for opening, and later for reconnecting
   let hiddenAt = Infinity;
+  let attempt = 0; // failed ones in a row
+  let reconnectLater: (() => void) | undefined;
 
   const stop = () => {
     over = true;
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('online', reconnectSoon);
+  };
+  /** There is reason to think that it works again, so don't sit out a long wait. */
+  const reconnectSoon = () => {
+    if (over || !ready || !peer || peer.destroyed) return;
+    attempt = 0;
+    if (peer.disconnected) reconnectLater?.();
+    else peer.disconnect(); // also a connection that hangs, or that died with the old network; this leads to reconnectLater
   };
   const fail = (error: NetError) => {
     if (over) return;
@@ -128,11 +145,16 @@ export const openHost: OpenHost = ({ roomId, token, reopen }, handlers) => {
   const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') hiddenAt = Date.now();
     else {
-      if (ready && Date.now() - hiddenAt > SLEEP_LIMIT && peer && !peer.disconnected && !peer.destroyed) peer.disconnect();
+      if (ready && Date.now() - hiddenAt > SLEEP_LIMIT && peer && !peer.disconnected && !peer.destroyed) {
+        attempt = 0;
+        peer.disconnect();
+      }
+      else if (!peer?.open) reconnectSoon();
       hiddenAt = Infinity;
     }
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('online', reconnectSoon);
 
   const drop = (connId: string) => {
     const entry = connections.get(connId);
@@ -169,14 +191,16 @@ export const openHost: OpenHost = ({ roomId, token, reopen }, handlers) => {
       done = true;
       clearTimeout(timer);
       current.destroy();
-      if (error === 'unsupported' || Date.now() + RECONNECT_EVERY >= giveUpAt) return fail(error);
-      timer = setTimeout(() => start(PeerClass), RECONNECT_EVERY);
+      const delay = Math.min(retryDelay(attempt++), MAX_REOPEN_DELAY);
+      if (error === 'unsupported' || Date.now() + delay >= giveUpAt) return fail(error);
+      timer = setTimeout(() => start(PeerClass), delay);
     };
     timer = setTimeout(() => failed('service'), reopen ? REOPEN_TIMEOUT : OPEN_TIMEOUT);
 
     current.on('open', () => {
       if (over || done) return;
       clearTimeout(timer);
+      attempt = 0;
       if (ready) return handlers.onService(true); // reconnected
       ready = true;
       handlers.onReady();
@@ -187,14 +211,17 @@ export const openHost: OpenHost = ({ roomId, token, reopen }, handlers) => {
     current.on('disconnected', () => {
       if (over || !ready) return;
       handlers.onService(false);
+      reconnectLater?.();
+    });
+    reconnectLater = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (over || !current.disconnected || current.destroyed) return;
         current.reconnect();
         // without an answer, hang up, which leads back here
         timer = setTimeout(() => { if (!over) current.disconnect(); }, RECONNECT_TIMEOUT);
-      }, RECONNECT_EVERY);
-    });
+      }, retryDelay(attempt++));
+    };
   };
 
   import('peerjs').then(({ Peer: PeerClass }) => start(PeerClass)).catch(() => fail('service'));
@@ -242,7 +269,7 @@ export const openGuest: OpenGuest = (roomId, handlers) => {
 
   import('peerjs').then(({ Peer: PeerClass }) => {
     if (over) return;
-    const current = new PeerClass();
+    const current = new PeerClass(randomId(32)); // without an ID, PeerJS would ask the service for one first
     peer = current;
 
     current.on('open', () => {

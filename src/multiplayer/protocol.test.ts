@@ -31,7 +31,7 @@ it.each([
   { type: 'layDown', ...at, sets: [null] },
   { type: 'layDown', ...at, sets: [{ cards: [1, '2', 3], end: 'high' }] },
   { type: 'layDown', ...at, sets: [{ cards: Array(61).fill(1), end: 'high' }] },
-  { type: 'layDown', ...at, sets: Array(5).fill({ cards: [], end: 'high' }) },
+  { type: 'layDown', ...at, sets: Array(21).fill({ cards: [], end: 'high' }) },
   { type: 'claim', offer: 4, want: 'yes' },
 ])('drops %j', message => {
   expect(parseClientMessage(message)).toBeNull();

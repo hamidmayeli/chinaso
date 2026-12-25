@@ -47,11 +47,11 @@ function SetOnTable({ set, name, picked, onPlay }: { set: TableSet; name: string
   const { t } = useLanguage();
   const cards = useMeldName()(set.meld);
   if (picked === null) {
-    return <span role="img" aria-label={t('setLabel', { name, cards })} className="rounded-[9px] bg-deep p-1"><MeldCards meld={set.meld} /></span>;
+    return <span role="img" data-spot={`set:${set.id}`} data-size={set.meld.cards.length} aria-label={t('setLabel', { name, cards })} className="rounded-[9px] bg-deep p-1"><MeldCards meld={set.meld} /></span>;
   }
   const isSwap = placements(set.meld, picked)[0].type === 'swap';
   return (
-    <button type="button" aria-label={t(isSwap ? 'swapOnSet' : 'playOnSet', { name, cards })} onClick={() => onPlay(set)}
+    <button type="button" aria-label={t(isSwap ? 'swapOnSet' : 'playOnSet', { name, cards })} data-spot={`set:${set.id}`} data-size={set.meld.cards.length} onClick={() => onPlay(set)}
       className="m-0.5 rounded-[9px] bg-deep p-1 ring-3 ring-saffron">
       <MeldCards meld={set.meld} />
     </button>

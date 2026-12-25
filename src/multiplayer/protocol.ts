@@ -3,7 +3,7 @@ import type { End } from '../game/sets';
 import type { GameView } from '../game/view';
 
 /** Raise this when phones with different versions of the game could no longer understand each other. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export type PublicPlayer = { id: Seat; name: string; online: boolean; isHost: boolean };
 
@@ -42,7 +42,7 @@ export type HostMessage =
   | { type: 'rejected'; reason: RejectReason }
   | { type: 'ended' };
 
-const MAX_SETS = 4;
+const MAX_SETS = 20; // players may lay down more sets than the hand requires
 const MAX_CARDS = 60;
 
 type Fields = Record<string, unknown>;

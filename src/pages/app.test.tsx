@@ -258,21 +258,69 @@ describe('a turn, by tapping only', () => {
     expect(window.location.hash).not.toContain('host');
   });
 
-  it('says so when there are too many groups', async () => {
+  it('says which sets are missing, and lays down more than required, also later', async () => {
     await resumeFrom((game, me) => {
-      give(game, me, cs('7H 7S 7C 9H 9S 9C KD KS KC 2D'));
+      give(game, me, cs('7H 7S 7C 9H 9S 9C KD KS KC 2D 3D 4D 5C 8H'));
       game.hand.turn.drawn = { card: c('2D'), from: 'deck' };
     });
-    for (const rank of ['7', '9', 'king']) {
-      for (const suit of ['hearts', 'spades', 'clubs', 'diamonds']) {
-        const card = screen.queryByRole('button', { name: `${rank} of ${suit}` });
-        if (card) await user.click(card);
-      }
+    const group = async (...names: string[]) => {
+      for (const name of names) await tap(name);
+      await tap('Group');
+    };
+    await group('7 of hearts', '7 of spades', '7 of clubs');
+    await see('To lay down you still need 1 three-of-a-kind.');
+    await group('9 of hearts', '9 of spades', '9 of clubs');
+    await group('king of diamonds', 'king of spades', 'king of clubs');
+    await tap('Lay down');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lay down' }));
+    await see('Your 5 cards');
+    expect(loadGame()!.game!.hand.table).toHaveLength(3);
+
+    await group('2 of diamonds', '3 of diamonds', '4 of diamonds');
+    await see('You can lay down your sets.');
+    await tap('Lay down');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lay down' }));
+    await see('Your 2 cards');
+    expect(loadGame()!.game!.hand.table).toHaveLength(4);
+  });
+
+  it('lets the host look up why someone can\'t join', async () => {
+    await openRoom();
+    await tap('Someone can\'t join?');
+    expect(within(screen.getByRole('dialog', { name: 'Trouble connecting?' })).getByText(/Private Relay can block/)).toBeTruthy();
+  });
+
+  it('closes only the dialog on top with Escape', async () => {
+    await resumeFrom(() => {});
+    await tap('Menu');
+    await tap('Someone can\'t join?');
+    const help = screen.getByRole('dialog', { name: 'Trouble connecting?' });
+    act(() => { help.dispatchEvent(new Event('cancel', { cancelable: true })); });
+    expect(screen.queryByRole('dialog', { name: 'Trouble connecting?' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeTruthy();
+  });
+
+  it('says what is missing, not to wait, when everything is grouped but a required set is missing', async () => {
+    await resumeFrom((game, me, other) => {
+      give(game, me, cs('7H 7S 7C 2D 3D 4D'));
+      game.options.claimSeconds = null;
+      game.hand.turn.drawn = { card: c('2D'), from: 'deck' };
+      game.hand.offer = { id: 900, card: c('QD', 1), by: other, answers: {}, passed: true, deadline: null };
+    });
+    for (const names of [['7 of hearts', '7 of spades', '7 of clubs'], ['2 of diamonds', '3 of diamonds', '4 of diamonds']]) {
+      for (const name of names) await tap(name);
       await tap('Group');
     }
-    await see('This hand takes only 2 three-of-a-kinds. Tap a group to take it apart.');
-    await tap(/^Three-of-a-kind: king.*take apart$/);
-    await see('You can lay down your sets.');
+    await see('To lay down you still need 1 three-of-a-kind.');
+  });
+
+  it('helps a guest who can\'t connect', async () => {
+    window.history.replaceState(null, '', '/?join=111222333');
+    render(<App />);
+    await user.type(await screen.findByLabelText('Your name'), 'Ali');
+    await tap('Join');
+    await screen.findByRole('alert');
+    expect(screen.getByRole('region', { name: 'Trouble connecting?' })).toBeTruthy();
   });
 
   it('does not let the card just taken be discarded', async () => {

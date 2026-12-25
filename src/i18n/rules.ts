@@ -17,7 +17,7 @@ export const rules: Record<Language, RulesSection[]> = {
     { title: 'Your turn', points: [
       'Draw a card from the deck, or take the top discard.',
       'If you have all the sets of the hand, you can lay them down together. After that, you can add cards to any set on the table, also on later turns.',
-      'You can\'t lay down more sets than the hand requires.',
+      'You can also lay down more sets than the hand requires, at the same time or on a later turn.',
       'End your turn with a discard. You can\'t discard a card that you took from the discards in the same turn, unless it is your last one.',
     ] },
     { title: 'Taking a discard outside your turn', points: [
@@ -32,7 +32,7 @@ export const rules: Record<Language, RulesSection[]> = {
     { title: 'Going out', points: [
       'The hand is over when someone has no cards left. A final discard is allowed, but not needed.',
       'It also ends when there are no cards left to draw. Then everyone gets the points in their hand.',
-      'Chinaso! If you go out in the same turn as you lay down, and nobody had laid down before you, everyone\'s points for that hand double.',
+      'Chinaso! If you go out in the same turn as you first lay down, and nobody had laid down before you, everyone\'s points for that hand double.',
     ] },
     { title: 'Points', points: [
       'Cards 2 to 10 count as their number. Jacks, queens and kings are 10, aces 20, and jokers 50.',
@@ -57,7 +57,7 @@ export const rules: Record<Language, RulesSection[]> = {
     { title: 'نوبت تو', points: [
       'یک کارت از دسته بردار، یا کارت روی زمین را بردار.',
       'اگر همهٔ گروه‌های لازم را داری، می‌توانی آن‌ها را با هم بچینی. بعد از آن می‌توانی به هر گروهی روی میز کارت اضافه کنی، در نوبت‌های بعد هم همین‌طور.',
-      'بیشتر از گروه‌های لازم همان دست نمی‌توانی بچینی.',
+      'بیشتر از گروه‌های لازم هم می‌توانی بچینی، همان موقع یا در نوبت‌های بعد.',
       'نوبتت را با انداختن یک کارت تمام کن. کارتی را که همین حالا از زمین برداشته‌ای در همین نوبت نمی‌توانی بیندازی، مگر اینکه آخرین کارتت باشد.',
     ] },
     { title: 'برداشتن کارت زمین خارج از نوبت', points: [
@@ -72,7 +72,7 @@ export const rules: Record<Language, RulesSection[]> = {
     { title: 'تمام کردن دست', points: [
       'وقتی کسی کارتی در دست نداشته باشد، آن دست تمام است. انداختن کارت آخر مجاز است ولی لازم نیست.',
       'اگر کارتی برای برداشتن نماند هم دست تمام می‌شود. آن وقت هر کس امتیاز کارت‌های مانده در دستش را می‌گیرد.',
-      'چیناسو! اگر در همان نوبتی که می‌چینی همهٔ کارت‌هایت تمام شود و پیش از تو کسی نچیده باشد، امتیاز همه در آن دست دو برابر می‌شود.',
+      'چیناسو! اگر در همان نوبتی که برای اولین بار می‌چینی همهٔ کارت‌هایت تمام شود و پیش از تو کسی نچیده باشد، امتیاز همه در آن دست دو برابر می‌شود.',
     ] },
     { title: 'امتیازها', points: [
       'کارت‌های ۲ تا ۱۰ به اندازهٔ عددشان امتیاز دارند. سرباز، بی‌بی و شاه ۱۰، آس ۲۰ و جوکر ۵۰ امتیاز دارد.',

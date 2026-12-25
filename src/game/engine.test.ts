@@ -103,7 +103,6 @@ describe('laying down', () => {
   it('needs exactly the sets of the hand, all at once', () => {
     expect(tryLay('7H 7S 7C')).toBe('wrongSets');
     expect(tryLay('7H 7S 7C', '2H 3H 4H')).toBe('wrongSets');
-    expect(tryLay('7H 7S 7C', '9H 9S 9C', 'KD KS KC')).toBe('wrongSets');
     expect(tryLay('7H 7S 7C', '9H 9S KD')).toBe('badSet');
     expect(tryLay('7H 7S 7C', '7H 7S 7D')).toBe('notYourCard');
     expect(tryLay('7H 7S 7C 7D', '9H 9S 9C')).toBeNull();
@@ -113,7 +112,6 @@ describe('laying down', () => {
     let next = act(game, 'a', { ...lay('7H 7S 7C', '9H 9S 9C'), ...now(game) });
     expect(next.hand.turn.seat).toBe('a');
     expect(next.hand.table.map(set => set.owner)).toEqual(['a', 'a']);
-    expect(refusal(next, 'a', { ...lay('KD KS KC', '2H 3H 4H'), ...now(next) })).toBe('alreadyDown');
     next = act(next, 'a', { type: 'play', ...now(next), card: c('7D'), set: 1, end: 'high' }); // in the same turn
     expect(discard(next, c('2H')).hand.turn.seat).toBe('b');
   });
@@ -124,6 +122,27 @@ describe('laying down', () => {
     eights.hand.hands.a.push(...more);
     const sets = [{ cards: cs('8H 8S 8C'), end: 'high' as End }, { cards: [c('8D'), ...more], end: 'high' as End }];
     expect(refusal(eights, 'a', { type: 'layDown', sets, ...now(eights) })).toBeNull();
+  });
+
+  it('may include more sets than required, of either kind', () => {
+    const game = setUp({ hands: { a: '7H 7S 7C 9H 9S 9C 2D 3D 4D KD', b: '2S 3S', c: '4S' } });
+    const next = act(game, 'a', { ...lay('7H 7S 7C', '9H 9S 9C', '2D 3D 4D'), ...now(game) });
+    expect(next.hand.table).toHaveLength(3);
+    // the last card may still be discarded, which makes it a chinaso
+    expect(discard(next, c('KD')).results).toMatchObject([{ winner: 'a', chinaso: true }]);
+    expect(refusal(game, 'a', { ...lay('7H 7S 7C', '2D 3D 4D'), ...now(game) })).toBe('wrongSets');
+  });
+
+  it('may be done again on a later turn, with any sets', () => {
+    const table = [{ owner: 'a', cards: '7H 7S 7C' }, { owner: 'a', cards: '9H 9S 9C' }];
+    const game = setUp({ hands: { a: '2D 3D 4D KD KS KC', b: '2S 3S', c: '4S' }, table });
+    const next = act(game, 'a', { ...lay('2D 3D 4D'), ...now(game) });
+    expect(next.hand.table).toHaveLength(3);
+    expect(next.hand.down).toEqual(['a']);
+    expect(refusal(game, 'a', { ...lay('2D 3D KD'), ...now(game) })).toBe('badSet');
+    expect(refusal(game, 'a', { ...lay(), ...now(game) })).toBe('wrongSets');
+    // the first sets were laid down in an earlier turn
+    expect(act(game, 'a', { ...lay('2D 3D 4D', 'KD KS KC'), ...now(game) }).results).toMatchObject([{ winner: 'a', chinaso: false }]);
   });
 
   it('comes before playing on any set', () => {

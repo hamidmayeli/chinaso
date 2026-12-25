@@ -96,6 +96,9 @@ export function botAction(game: Game, random: (below: number) => number): { seat
     const sets = findSets(cards, hand.number);
     if (sets) return { seat, action: { type: 'layDown', ...at, sets: sets.map(set => ({ cards: set, end: (random(2) ? 'low' : 'high') as End })) } };
   } else {
+    // more sets than required
+    const trio = cards.map(card => cards.filter(other => !isJoker(card) && !isJoker(other) && (other % 54) % 13 === (card % 54) % 13)).find(same => same.length >= 3);
+    if (trio && !(offer && trio.length === cards.length)) return { seat, action: { type: 'layDown', ...at, sets: [{ cards: trio, end: 'high' }] } };
     for (const card of cards) for (const set of hand.table) {
       const [placement] = placements(set.meld, card);
       if (placement) return { seat, action: { type: 'play', ...at, card, set: set.id, end: placement.end } };

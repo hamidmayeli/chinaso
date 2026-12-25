@@ -588,6 +588,26 @@ describe('a guest\'s phone', () => {
     session.close();
   });
 
+  it.each(['service', 'hangs'] as const)('joins again at once when the network is back (%s)', async problem => {
+    const host = newHost();
+    await settle();
+    const session = guest(host.getSnapshot().roomId);
+    session.start();
+    await settle();
+    net.failGuests(problem);
+    net.loseGuests();
+    for (let i = 0; i < 20; i++) {
+      vi.advanceTimersByTime(1000);
+      await settle();
+    }
+    net.failGuests();
+    expect(session.getSnapshot().status).toBe('reconnecting');
+    window.dispatchEvent(new Event('online'));
+    await settle();
+    expect(session.getSnapshot().status).toBe('joined');
+    session.close();
+  });
+
   it('retries with growing delays, then gives up until asked', async () => {
     const host = newHost();
     await settle();
@@ -602,7 +622,7 @@ describe('a guest\'s phone', () => {
     }
     expect(session.getSnapshot().status).toBe('lost');
     const gaps = net.attempts.slice(2).map((time, i) => time - net.attempts[i + 1]);
-    expect(gaps.slice(0, 4)).toEqual([2000, 4000, 8000, 8000]);
+    expect(gaps.slice(0, 5)).toEqual([2000, 4000, 8000, 15000, 15000]);
     net.failGuests();
     session.retry();
     await settle();

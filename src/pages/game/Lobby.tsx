@@ -1,3 +1,4 @@
+import { HelpButton } from '../../components/ConnectionHelp';
 import RoomCode from '../../components/RoomCode';
 import { Bottom, Choice, Header, Icon, Screen } from '../../components/ui';
 import { decksFor, MIN_PLAYERS } from '../../game/cards';
@@ -12,6 +13,7 @@ export default function Lobby({ view, roomId, host, onMenu }: RoomProps & { onMe
     <Screen>
       <Header title={t('room')} onMenu={onMenu}>{t('scanToJoin', { site: window.location.host })}</Header>
       <RoomCode roomId={roomId} />
+      {host && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
       <div className="flex-1" />
       <Bottom>
         <div className="text-[15px] font-semibold">{t('lobbyCount', { n: players.length, decks: decksFor(players.length) })}</div>

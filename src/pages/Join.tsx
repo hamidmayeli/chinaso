@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ConnectionHelp } from '../components/ConnectionHelp';
 import NameForm from '../components/NameForm';
 import { Header, Message, Screen } from '../components/ui';
 import { useWakeLock } from '../components/useWakeLock';
@@ -57,6 +58,7 @@ function GuestRoom({ roomId, name }: { roomId: string; name: string }) {
         {status === 'replaced' && <button type="button" className="btn btn-main" onClick={session.retry}>{t('playHere')}</button>}
         {status === 'version' && <button type="button" className="btn btn-main" onClick={() => void updateNow()}>{t('updateNow')}</button>}
         {home}
+        {['service', 'taken', 'not-found', 'lost'].includes(status) && <ConnectionHelp />}
       </Message>
     );
   }
@@ -74,7 +76,7 @@ function GuestRoom({ roomId, name }: { roomId: string; name: string }) {
     );
   }
   if (status === 'asking') return <Message text={t('askingHost')}>{home}</Message>;
-  if (!view) return <Message text={t(status === 'reconnecting' ? 'hostSilent' : 'connecting')}>{home}</Message>;
+  if (!view) return <Message text={t(status === 'reconnecting' ? 'hostSilent' : 'connecting')}>{home}<ConnectionHelp whenSlow /></Message>;
   return (
     <Room view={view} roomId={roomId} act={session.act} refusal={refusal} onLeave={session.leave}
       notice={status === 'reconnecting' ? t('reconnecting') : null} />

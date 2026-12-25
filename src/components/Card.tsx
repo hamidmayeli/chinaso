@@ -14,14 +14,14 @@ const symbols: Record<Suit | 'joker', ReactNode> = {
 const letters: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
 const letterOf = (rank: number) => letters[rank] ?? String(rank);
 
-/** A card as wide as `className` makes it. `standsFor` is the rank that a joker takes in its set. */
-export function CardFace({ id, standsFor = null, className = '' }: { id: CardId; standsFor?: number | null; className?: string }) {
+/** A card as wide as `className` makes it. `standsFor` is the rank that a joker takes in its set, and `spot` its name for useCardMotion. */
+export function CardFace({ id, standsFor = null, spot, className = '' }: { id: CardId; standsFor?: number | null; spot?: string; className?: string }) {
   const card = cardOf(id);
   const color = card.joker ? 'bg-saffron text-ink'
     : `bg-white ${card.suit === 'hearts' || card.suit === 'diamonds' ? 'text-pip' : 'text-ink'}`;
   const rank = card.joker ? standsFor : card.rank;
   return (
-    <span aria-hidden="true" className={`@container block aspect-[10/13] shrink-0 rounded-[14%/11%] ${color} ${className}`}>
+    <span aria-hidden="true" data-spot={spot} className={`@container block aspect-[10/13] shrink-0 rounded-[14%/11%] ${color} ${className}`}>
       <span className="flex h-full flex-col items-center justify-center gap-[4cqw] font-bold">
         {rank !== null && <span className="text-[50cqw] leading-none">{letterOf(rank)}</span>}
         <svg viewBox="0 0 24 24" fill="currentColor" className={rank === null ? 'w-[52cqw]' : 'w-[38cqw]'}>
