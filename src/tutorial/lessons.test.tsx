@@ -147,3 +147,11 @@ it('shows the lessons for an address that is none of them', async () => {
   await user.click(await screen.findByRole('button', { name: 'Back' }));
   expect(await screen.findByRole('button', { name: 'Open a room' })).toBeTruthy();
 });
+
+it('leads from the lessons to the rules, and back', async () => {
+  open('#/learn');
+  await user.click(screen.getByRole('button', { name: 'How to play' }));
+  expect(await screen.findByRole('heading', { name: 'How to play' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('heading', { name: 'Learn by playing' })).toBeTruthy();
+});

@@ -33,6 +33,11 @@ export function Lessons() {
           </li>
         ))}
       </ol>
+      <button type="button" onClick={() => void navigate('/rules')} className="mb-2 flex min-h-14 w-full items-center gap-3 rounded-xl bg-line px-3.5 py-2 text-start">
+        <span className="grid w-6 place-items-center"><Icon path="M12 6.500C10 5 7 4.500 3 5v13.500c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500V20" /></span>
+        <b className="min-w-0 flex-1">{t('howToPlay')}</b>
+        <Icon path="M9 5l7 7-7 7" className="size-5.5 shrink-0 rtl:-scale-x-100" />
+      </button>
       <div className="sticky bottom-0 mt-auto">
         <Bottom>
           <div className="flex gap-2">
