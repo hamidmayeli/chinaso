@@ -15,3 +15,12 @@ export function parseRoomCode(text: string) {
     .replace(/[\s-]/g, '');
   return /^\d{9}$/.test(code) ? code : null;
 }
+
+/** The room in the link of a QR code. Null if it is the code of something else. */
+export function roomFromLink(text: string) {
+  try {
+    return parseRoomCode(new URL(text).searchParams.get('join') ?? '');
+  } catch {
+    return null; // not a link
+  }
+}

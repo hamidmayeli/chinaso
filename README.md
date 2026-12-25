@@ -2,7 +2,7 @@
 
 The card game [Chinaso](https://markgutierrez.com/chinaso/) for 2 to 10 people in the same room, each on their own phone. In English and Farsi.
 
-One person opens a room and plays along. The others scan the QR code or type the 9-digit room code. There are no accounts and there is no server of our own: the game runs in the host's browser, and the phones talk to it directly over WebRTC. The public [PeerJS](https://peerjs.com/) service only helps them find each other.
+One person opens a room and plays along. The others scan the QR code, with their phone's camera or in the app, or type the 9-digit room code. There are no accounts and there is no server of our own: the game runs in the host's browser, and the phones talk to it directly over WebRTC. The public [PeerJS](https://peerjs.com/) service only helps them find each other.
 
 ## Development
 
@@ -16,7 +16,7 @@ pnpm build    # type check, then build into dist/
 
 To try it on one computer, open the host in one browser and join from a private window. Two tabs of the same browser share their storage, so they count as the same player.
 
-Phones on the same network can open the dev server by its IP address, but installing the app and keeping the screen on only work over HTTPS.
+Phones on the same network can open the dev server by its IP address, but installing the app, keeping the screen on and scanning in the app only work over HTTPS.
 
 ## How it works
 
@@ -25,6 +25,7 @@ Phones on the same network can open the dev server by its IP address, but instal
 | `src/game` | The rules as pure functions. `engine.ts` applies an action to the game or refuses it, `view.ts` makes what one player may see, `layout.ts` is how a player arranged their hand. |
 | `src/multiplayer` | `hostSession.ts` owns the game and the players, `guestSession.ts` is the other phones. `transport.ts` is the only file that knows PeerJS; tests replace it with `src/test/fakeNetwork.ts`. |
 | `src/pages`, `src/components` | The screens. Host and guests use the same ones. |
+| `src/tutorial` | "Learn by playing": short lessons on the real table and the real rules, with prepared cards and no room. `lessons.ts` says what each lesson asks for and allows. |
 | `src/i18n` | All texts, in English and Farsi. |
 
 - **Only the host's phone knows the whole game.** Every player is sent their own view, without the other hands or the order of the deck. Someone who takes the host's phone apart could still see everything.

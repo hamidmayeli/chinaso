@@ -35,3 +35,12 @@ export function decksFor(players: number) {
 }
 
 export const allCards = (decks: number): CardId[] => Array.from({ length: decks * DECK_SIZE }, (_, id) => id);
+
+/** `cardNamed('7H')`, or `cardNamed('7H', 1)` for the same card of the second deck. `*` and `**` are a deck's jokers. */
+export function cardNamed(name: string, deck = 0): CardId {
+  if (name.startsWith('*')) return deck * DECK_SIZE + 51 + name.length;
+  const rank = { A: 1, J: 11, Q: 12, K: 13 }[name.slice(0, -1)] ?? Number(name.slice(0, -1));
+  return deck * DECK_SIZE + SUITS.findIndex(suit => suit[0].toUpperCase() === name.at(-1)) * 13 + rank - 1;
+}
+/** Several, with spaces between them. */
+export const cardsNamed = (names: string, deck = 0) => names.split(' ').map(name => cardNamed(name, deck));

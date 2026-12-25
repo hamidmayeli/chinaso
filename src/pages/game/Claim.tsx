@@ -35,7 +35,7 @@ export default function Claim({ view, offer, turn, isOpen, onChange, onAnswer }:
       </div>
       <div className="flex gap-2">
         <button type="button" className="btn btn-light flex-1" onClick={() => onAnswer(false)}>{t('noThanks')}</button>
-        <button type="button" className="btn btn-main flex-1" onClick={() => onAnswer(true)}>{t('want')}</button>
+        <button type="button" data-spot="button:want" className="btn btn-main flex-1" onClick={() => onAnswer(true)}>{t('want')}</button>
       </div>
     </section>
   );

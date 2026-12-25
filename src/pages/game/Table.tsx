@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { playYourTurn } from '../../components/sounds';
 import { CardFace } from '../../components/Card';
-import { Bottom, Header, Screen } from '../../components/ui';
+import { HandExample } from '../../components/Examples';
+import { Bottom, Dialog, Header, Icon, Screen } from '../../components/ui';
 import { useSecondsLeft } from '../../components/useSecondsLeft';
 import type { CardId } from '../../game/cards';
 import { hasRequiredSets, missingSets, type TableSet } from '../../game/engine';
@@ -23,16 +24,21 @@ import { useLayout } from './useLayout';
 
 type Asking = { options: EndOption[]; pick: (end: End) => void; moment: string | null }; // moment: only while the turn is there
 
-export default function Table({ view, game, act, host, onMenu }: PlayProps & { onMenu: () => void }) {
+export default function Table({ view, game, act, host, onMenu, practice }: PlayProps & {
+  onMenu?: () => void;
+  /** In a lesson: follows what the player picks and groups, and nothing is kept. */
+  practice?: (picked: CardId[], groups: CardId[][]) => void;
+}) {
   const language = useLanguage();
   const { t, list } = language;
   const { turn, offer, hand } = game;
-  const [layout, setLayout] = useLayout(view.you, game.cards, hand.number);
+  const [layout, setLayout] = useLayout(view.you, game.cards, hand.number, !practice);
   const [selected, setSelected] = useState<CardId[]>([]);
   const [asking, setAsking] = useState<Asking | null>(null);
   // each for one turn or offer only, so that they don't come back in a later one
   const [layingDown, setLayingDown] = useState<number | null>(null);
   const [changing, setChanging] = useState<number | null>(null);
+  const [showsExample, setShowsExample] = useState(false);
 
   const myTurn = turn.seat === view.you && !view.paused;
   const canDraw = myTurn && !turn.hasDrawn;
@@ -52,6 +58,7 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
   const root = useCardMotion(game, view.you);
   const moment = `${turn.id}.${turn.step}`;
 
+  useEffect(() => practice?.(picked, layout.groups.map(group => group.cards)));
   useEffect(() => {
     if (canDraw) playYourTurn();
   }, [canDraw, turn.id]);
@@ -118,7 +125,11 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
       {/* what useCardMotion shows; everybody saw these cards */}
       <div hidden>{game.events.map(event => 'card' in event && <CardFace key={event.id} id={event.card} spot={`face:${event.card}`} className="w-full" />)}</div>
       {canDraw && <div key={turn.id} aria-hidden="true" className="turn-banner"><span>{t('yourTurn')}</span></div>}
-      <Header title={t('handTitle', { n: number })} onMenu={onMenu}>{isDown ? t('youAreDown') : need}</Header>
+      <Header title={t('handTitle', { n: number })} onMenu={onMenu}>{isDown ? t('youAreDown') : (
+        <button type="button" aria-haspopup="dialog" onClick={() => setShowsExample(true)} className="relative flex after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] items-center gap-1.5 text-start underline decoration-line decoration-2 underline-offset-4">
+          {need}<Icon path="M9.500 9a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17v.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20" className="size-4.5 shrink-0" />
+        </button>
+      )}</Header>
       <Players view={view} game={game} />
       <TableSets view={view} game={game} picked={canPlay && isDown ? single : null} canHide={!!claimOpen} onPlay={playOn} />
 
@@ -126,7 +137,7 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
         {lastEvent && <p className={`truncate text-sm text-soft ${claimOpen ? 'short:hidden' : ''}`}>{eventText(language, lastEvent, nameOf(view, lastEvent.seat))}</p>}
         {view.paused ? <Paused names={list(view.players.filter(p => !p.online && !game.players.some(g => g.id === p.id && g.gone)).map(p => p.name))} onContinue={host?.session.continueGame} />
           : view.away ? <Away view={view} onSkip={host?.session.skipNow} />
-            : <p className="font-semibold">{myTurn ? t(advice(), { need: handNeed(t, missing) ?? '' }) : t('playing', { name: nameOf(view, turn.seat) })}</p>}
+            : <p className="font-semibold">{myTurn ? game.cards.length > 0 && t(advice(), { need: handNeed(t, missing) ?? '' }) : t('playing', { name: nameOf(view, turn.seat) })}</p>}
       </div>
 
       {claiming ? (
@@ -149,12 +160,19 @@ export default function Table({ view, game, act, host, onMenu }: PlayProps & { o
         </div>
         {/* a small screen needs the room for the question; none of this is urgent then */}
         <div className={`flex shrink-0 gap-2 ${claimOpen ? 'short:hidden' : ''}`}>
-          <button type="button" className="btn btn-quiet flex-1" disabled={readings(picked).length === 0} onClick={() => makeGroup(picked)}>{t('group')}</button>
-          <button type="button" className="btn btn-main flex-1" disabled={!canLay} onClick={() => setLayingDown(turn.id)}>{t('layDown')}</button>
-          <button type="button" className="btn btn-quiet flex-1" disabled={!canPlay || single === null || mustKeep || offer !== null} onClick={discard}>{t('discard')}</button>
+          <button type="button" className="btn btn-quiet flex-1" disabled={readings(picked).length === 0} data-spot="button:group" onClick={() => makeGroup(picked)}>{t('group')}</button>
+          <button type="button" className="btn btn-main flex-1" disabled={!canLay} data-spot="button:lay" onClick={() => setLayingDown(turn.id)}>{t('layDown')}</button>
+          <button type="button" className="btn btn-quiet flex-1" disabled={!canPlay || single === null || mustKeep || offer !== null} data-spot="button:discard" onClick={discard}>{t('discard')}</button>
         </div>
       </Bottom>
 
+      {showsExample && (
+        <Dialog title={t('exampleTitle', { need })} onClose={() => setShowsExample(false)}>
+          <div className="self-start rounded-xl bg-deep p-3"><HandExample hand={hand} width={34} /></div>
+          <p>{t('exampleText')}</p>
+          <button type="button" className="btn btn-main" onClick={() => setShowsExample(false)}>{t('close')}</button>
+        </Dialog>
+      )}
       {asking && (asking.moment === null || (asking.moment === moment && canPlay)) && (
         <EndDialog options={asking.options} onClose={() => setAsking(null)} onPick={end => {
           setAsking(null);

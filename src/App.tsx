@@ -7,6 +7,7 @@ import { parseRoomCode } from './multiplayer/roomCode';
 import Home from './pages/Home';
 import Host from './pages/Host';
 import Join from './pages/Join';
+import { LessonPage, Lessons } from './pages/Learn';
 import Rules from './pages/Rules';
 
 /**
@@ -30,6 +31,8 @@ export default function App() {
           <HashRouter>
             <Routes>
               <Route path="/host" element={<Host />} />
+              <Route path="/learn" element={<Lessons />} />
+              <Route path="/learn/:lesson" element={<LessonPage />} />
               <Route path="/rules" element={<Rules />} />
               <Route path="*" element={<Home />} />
             </Routes>

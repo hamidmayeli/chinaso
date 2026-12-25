@@ -28,7 +28,7 @@ export function EndDialog({ options, onPick, onClose }: { options: EndOption[]; 
     <Dialog title={t(moves ? 'jokerWhere' : 'aceWhere')} onClose={onClose}>
       <div dir="ltr" className="flex flex-wrap gap-2.5">
         {sorted.map(({ end, meld }) => (
-          <button key={end} type="button" aria-label={moves ? t('asCard', { rank: rank(rankIn(meld, joker)) }) : read(meld)} onClick={() => onPick(end)}
+          <button key={end} type="button" data-spot="button:end" aria-label={moves ? t('asCard', { rank: rank(rankIn(meld, joker)) }) : read(meld)} onClick={() => onPick(end)}
             className="flex min-w-36 flex-1 flex-col items-center gap-2 overflow-hidden rounded-[14px] bg-mist px-1 py-3 text-[15px] font-bold">
             {meld.cards.length > 4 ? <LongMeld meld={meld} end={end} /> : <MeldCards meld={meld} width={34} />}
             {moves && t('asCard', { rank: rank(rankIn(meld, joker)) })}
@@ -65,7 +65,7 @@ export function LayDownDialog({ groups, left, isFirst, onLay, onClose }: { group
       {left > 0 && isFirst && <p>{t('layAfter')}</p>}
       <div className="flex gap-2">
         <button type="button" className="btn btn-light flex-1" onClick={onClose}>{t('notYet')}</button>
-        <button type="button" className="btn btn-main flex-1" onClick={onLay}>{t('layDown')}</button>
+        <button type="button" data-spot="button:lay-confirm" className="btn btn-main flex-1" onClick={onLay}>{t('layDown')}</button>
       </div>
     </Dialog>
   );

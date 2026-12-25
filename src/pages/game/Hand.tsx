@@ -16,7 +16,7 @@ export function Tray({ groups, picked, onTap }: { groups: Group[]; picked: CardI
         const meld = groupMeld(group);
         const kind = t(meld.kind === 'trio' ? 'groupTrio' : 'groupStraight');
         return (
-          <button key={group.cards.join()} type="button" aria-label={t(fitsGroup(group, picked) ? 'addToGroup' : 'ungroup', { kind, cards: read(meld) })} onClick={() => onTap(group)}
+          <button key={group.cards.join()} type="button" data-spot={`group:${group.cards.join()}`} aria-label={t(fitsGroup(group, picked) ? 'addToGroup' : 'ungroup', { kind, cards: read(meld) })} onClick={() => onTap(group)}
             className="flex shrink-0 flex-col items-center gap-0.5 rounded-[11px] bg-felt px-1 pt-1 pb-0.5 text-[13px] font-semibold">
             <MeldCards meld={meld} width={32} />
             {kind}

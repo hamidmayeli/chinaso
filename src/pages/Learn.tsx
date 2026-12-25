@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { unlockAudio } from '../components/sounds';
+import { Bottom, Header, Icon, Screen } from '../components/ui';
+import { STARTED_HERE, useBack } from '../components/useBack';
+import { lessonTexts } from '../i18n/lessons';
+import { useLanguage } from '../i18n/useLanguage';
+import Lesson from '../tutorial/Lesson';
+import { LESSON_IDS, loadLearned, type LessonId } from '../tutorial/lessons';
+
+/** All lessons, with the ones done ticked off. */
+export function Lessons() {
+  const { t, num, language } = useLanguage();
+  const navigate = useNavigate();
+  const { back } = useBack('/');
+  const [learned] = useState(() => loadLearned() ?? []);
+  const next = LESSON_IDS.find(id => !learned.includes(id));
+  const open = (id: LessonId) => {
+    unlockAudio();
+    void navigate(`/learn/${id}`);
+  };
+  return (
+    <Screen>
+      <Header title={t('learn')}>{t('learnText')}</Header>
+      <ol className="flex flex-col gap-2 pb-2">
+        {LESSON_IDS.map((id, i) => (
+          <li key={id}>
+            <button type="button" onClick={() => open(id)} className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3.5 py-2 text-start ${id === next ? 'bg-white text-ink' : 'bg-deep'}`}>
+              <span className="w-6 text-center font-title text-2xl">{num(i + 1)}</span>{' '}
+              <b className="min-w-0 flex-1">{lessonTexts[language].lessons[id].title}</b>
+              {learned.includes(id) && <>{' '}<span className="sr-only">{t('learned')}</span><Icon path="M5 13l5 5L20 7" className="size-5.5 text-fresh" /></>}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="sticky bottom-0 mt-auto">
+        <Bottom>
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-quiet flex-1" onClick={back}>{t('back')}</button>
+            <button type="button" className="btn btn-main flex-1" onClick={() => open(next ?? LESSON_IDS[0])}>{t(learned.length > 0 && next ? 'goOnLearning' : 'startLearning')}</button>
+          </div>
+        </Bottom>
+      </div>
+    </Screen>
+  );
+}
+
+export function LessonPage() {
+  const { lesson } = useParams();
+  const { back, replace } = useBack('/learn');
+  const [attempt, setAttempt] = useState(0);
+  const at = LESSON_IDS.indexOf(lesson as LessonId);
+  if (at < 0) return <Navigate to="/learn" replace state={STARTED_HERE} />;
+  const next = LESSON_IDS.at(at + 1);
+  return (
+    <Lesson key={`${lesson} ${attempt}`} id={LESSON_IDS[at]} onAgain={() => setAttempt(attempt + 1)} onClose={back}
+      onNext={at + 1 < LESSON_IDS.length ? () => replace(`/learn/${next}`) : null} />
+  );
+}

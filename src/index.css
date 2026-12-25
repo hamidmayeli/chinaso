@@ -81,6 +81,24 @@
   }
 }
 
+/* a lesson has its text above the table */
+.screen-fixed {
+  height: 100dvh;
+}
+/* and that text already keeps clear of the notch */
+.lesson .screen-fixed {
+  height: 100%;
+  padding-top: 0.75rem;
+}
+/* only what the lesson asks for is highlighted */
+.lesson .live-pile {
+  box-shadow: none;
+  animation: none;
+}
+@keyframes coach {
+  50% { outline-width: 8px; outline-color: rgb(255 200 61 / 0.55); }
+}
+
 /* the highlight of the piles when it is your turn, and what useCardMotion.ts moves over the page */
 .live-pile {
   box-shadow: 0 0 0 3px var(--color-saffron);

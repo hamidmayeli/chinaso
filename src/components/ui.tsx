@@ -6,7 +6,7 @@ import { Notice } from './notice';
 export function Screen({ children, fixed = false, ref }: { children: ReactNode; fixed?: boolean; ref?: Ref<HTMLDivElement> }) {
   const notice = use(Notice);
   return (
-    <div ref={ref} className={`mx-auto flex w-full max-w-[480px] flex-col gap-2.5 bg-felt px-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${fixed ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
+    <div ref={ref} className={`mx-auto flex w-full max-w-[480px] flex-col gap-2.5 bg-felt px-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${fixed ? 'screen-fixed overflow-hidden' : 'min-h-dvh'}`}>
       <div role="status" className={notice ? 'shrink-0 rounded-xl bg-ink px-3 py-1.5 text-center text-sm font-semibold' : 'hidden'}>{notice}</div>
       {children}
     </div>
