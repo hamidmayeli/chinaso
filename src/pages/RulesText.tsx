@@ -1,23 +1,43 @@
 import type { ReactNode } from 'react';
 import { ChinasoExample, DiscardExample, HandExample, JokerExample, PointsExample, SetExamples } from '../components/Examples';
+import { HokmPoints, PickExample, SeatsExample, TrickExamples } from '../components/TrickExamples';
 import { HANDS } from '../game/hands';
+import type { GameKind } from '../games/registry';
 import { handNeed } from '../i18n/format';
-import { rules, type RulesSection } from '../i18n/rules';
+import { rules } from '../i18n/rules';
+import { hokmRules } from '../i18n/hokmRules';
+import { shelemRules } from '../i18n/shelemRules';
+import { DuelExample, ShelemScoreExample, ShelemValues } from '../components/ShelemExamples';
+import { pasurRules } from '../i18n/pasurRules';
+import { PasurPoints, SurExample, TakeExamples } from '../components/PasurExamples';
 import { useLanguage } from '../i18n/useLanguage';
 
-const examples: Partial<Record<RulesSection['id'], ReactNode>> = {
+const examples: Partial<Record<string, ReactNode>> = {
   sets: <><SetExamples /><Hands /></>,
   discards: <DiscardExample />,
   jokers: <JokerExample />,
   goingOut: <ChinasoExample />,
   points: <PointsExample />,
+  hokmSeats: <SeatsExample />,
+  hokmTricks: <TrickExamples />,
+  hokmPoints: <HokmPoints />,
+  hokmTwo: <PickExample />,
+  shelemGoal: <SeatsExample />,
+  shelemValues: <ShelemValues />,
+  shelemTricks: <TrickExamples />,
+  shelemScore: <ShelemScoreExample />,
+  shelemTwo: <DuelExample />,
+  pasurTake: <TakeExamples />,
+  pasurSur: <SurExample />,
+  pasurPoints: <PasurPoints />,
 };
+const sections = { chinaso: rules, hokm: hokmRules, shelem: shelemRules, pasur: pasurRules } satisfies Record<GameKind, unknown>;
 
-export default function RulesText() {
+export default function RulesText({ kind }: { kind: GameKind }) {
   const { language } = useLanguage();
   return (
     <div className="flex flex-col gap-5">
-      {rules[language].map(({ id, title, points }) => (
+      {sections[kind][language].map(({ id, title, points }) => (
         <section key={id}>
           <h3 className="font-title text-xl">{title}</h3>
           <ul className="list-disc ps-5 leading-relaxed">{points.map(point => <li key={point}>{point}</li>)}</ul>

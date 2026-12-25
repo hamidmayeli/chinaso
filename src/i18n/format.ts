@@ -8,6 +8,8 @@ export type Translate = (key: TextKey, params?: Params) => string;
 
 const texts = { en, fa };
 const RTL = /[\u0590-\u08ff]/;
+/** Keeps a name in the other direction from mixing up the words around it. */
+const isolate = (language: Language, text: string) => (RTL.test(text) === (language === 'fa') ? text : `\u2068${text}\u2069`);
 
 export const formatNumber = (language: Language, value: number) =>
   value.toLocaleString(language === 'fa' ? 'fa-IR' : 'en-US', { useGrouping: false });
@@ -23,7 +25,7 @@ export function translate(language: Language, key: TextKey, params: Params = {})
     if (typeof value === 'number') return formatNumber(language, value);
     const text = value ?? '';
     // a name in the other direction must not reorder the text around it
-    return RTL.test(text) === (language === 'fa') ? text : `\u2068${text}\u2069`;
+    return isolate(language, text);
   });
 }
 
@@ -43,4 +45,4 @@ export function handNeed(t: Translate, { trios, straights }: { trios: number; st
   return parts.length === 2 ? t('and', { a: parts[0], b: parts[1] }) : parts[0];
 }
 
-export const listNames = (language: Language, names: string[]) => new Intl.ListFormat(language).format(names);
+export const listNames = (language: Language, names: string[]) => new Intl.ListFormat(language).format(names.map(name => isolate(language, name)));

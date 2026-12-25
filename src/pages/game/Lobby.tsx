@@ -1,22 +1,34 @@
+import { useState } from 'react';
 import { HelpButton } from '../../components/ConnectionHelp';
+import GamePicker from '../../components/GamePicker';
+import { kindName } from '../../components/names';
 import RoomCode from '../../components/RoomCode';
-import { Bottom, Choice, Header, Icon, Screen } from '../../components/ui';
-import { decksFor, MIN_PLAYERS } from '../../game/cards';
+import { Bottom, Dialog, Header, Icon, Screen } from '../../components/ui';
+import { decksFor } from '../../game/cards';
+import { RULES } from '../../games/registry';
+import { SCREENS } from '../screens';
 import { useLanguage } from '../../i18n/useLanguage';
-import { nameOf, type RoomProps } from './types';
+import { isTeamGame, nameOf, type RoomProps } from './types';
 
 export default function Lobby({ view, roomId, host, onMenu }: RoomProps & { onMenu: () => void }) {
-  const { t } = useLanguage();
-  const { players, options } = view;
+  const { t, list } = useLanguage();
+  const [isChoosing, setIsChoosing] = useState(false);
+  const { players, kind } = view;
+  const { min, max } = RULES[kind].players;
+  const { OptionsForm } = SCREENS[kind];
+  const nameAt = (i: number) => players[i].name;
   const session = host?.session;
   return (
     <Screen>
-      <Header title={t('room')} onMenu={onMenu}>{t('scanToJoin', { site: window.location.host })}</Header>
+      <Header title={kindName(t, kind)} onMenu={onMenu}>{t('scanToJoin', { site: window.location.host })}</Header>
       <RoomCode roomId={roomId} />
       {host && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
       <div className="flex-1" />
       <Bottom>
-        <div className="text-[15px] font-semibold">{t('lobbyCount', { n: players.length, decks: decksFor(players.length) })}</div>
+        {session && <button type="button" className="btn btn-quiet" onClick={() => setIsChoosing(true)}>{t('changeGame')}</button>}
+        <div className="text-[15px] font-semibold">
+          {kind === 'chinaso' ? t('lobbyCount', { n: players.length, decks: decksFor(players.length) }) : t('playerCount', { n: players.length })}
+        </div>
         <ul className="flex flex-col gap-1.5">
           {players.map((player, i) => (
             <li key={player.id} className="flex min-h-11 items-center rounded-xl bg-felt ps-3">
@@ -36,18 +48,30 @@ export default function Lobby({ view, roomId, host, onMenu }: RoomProps & { onMe
             </li>
           ))}
         </ul>
+        {isTeamGame(kind) && players.length === 4 && (
+          <div className="text-[15px]">
+            <p className="font-semibold">{t('teams', { a: list([nameAt(0), nameAt(2)]), b: list([nameAt(1), nameAt(3)]) })}</p>
+            {session && <p className="text-soft">{t('teamsHow')}</p>}
+          </div>
+        )}
         {session ? (
           <>
-            <Choice dark label={t('sevenHands')} value={options.express ? 1 : 0} onChange={express => session.setOptions({ ...options, express: express === 1 })}
-              options={[{ value: 0, label: t('sevenHands') }, { value: 1, label: t('express') }]} />
-            <div className="text-[15px] font-semibold">{t('claimTime')}</div>
-            <Choice dark label={t('claimTime')} value={options.claimSeconds} onChange={claimSeconds => session.setOptions({ ...options, claimSeconds })}
-              options={[...[5, 8, 15].map(n => ({ value: n as number | null, label: t('seconds', { n }) })), { value: null, label: t('noLimit') }]} />
-            {players.length < MIN_PLAYERS && <p className="text-center text-[15px] text-soft">{t('needPlayers')}</p>}
-            <button type="button" className="btn btn-main min-h-14 text-lg" disabled={players.length < MIN_PLAYERS} onClick={session.startGame}>{t('startGame')}</button>
+            <OptionsForm options={view.options as never} onChange={options => session.setOptions({ [kind]: options })} />
+            {players.length < min && <p className="text-center text-[15px] text-soft">{t('needPlayers')}</p>}
+            {players.length > max && <p role="alert" className="text-center text-[15px]">{t('tooMany', { game: kindName(t, kind), max })}</p>}
+            <button type="button" className="btn btn-main min-h-14 text-lg" disabled={players.length < min || players.length > max} onClick={session.startGame}>{t('startGame')}</button>
           </>
         ) : <p role="status" className="py-2 text-center">{t('waitForHost', { name: nameOf(view, players.find(p => p.isHost)?.id ?? null) })}</p>}
       </Bottom>
+      {isChoosing && session && (
+        <Dialog title={t('whichGame')} onClose={() => setIsChoosing(false)}>
+          <GamePicker value={kind} onChange={next => {
+            session.setKind(next);
+            setIsChoosing(false);
+          }} />
+          <button type="button" className="btn btn-light" onClick={() => setIsChoosing(false)}>{t('cancel')}</button>
+        </Dialog>
+      )}
     </Screen>
   );
 }

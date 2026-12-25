@@ -7,7 +7,7 @@ import type { CardId } from '../game/cards';
 import type { Game } from '../game/engine';
 import type { RoomView } from '../multiplayer/protocol';
 import { PROTOCOL } from '../multiplayer/protocol';
-import { loadGame } from '../multiplayer/savedGame';
+import { loadGame, type SavedGame } from '../multiplayer/savedGame';
 import { c, cs } from '../test/cards';
 import { createFakeNetwork } from '../test/fakeNetwork';
 
@@ -33,7 +33,7 @@ const phoneOf = (name: string) => {
   act(() => phone.send({ type: 'hello', v: PROTOCOL, token: `token-${name}`, name }));
   return phone;
 };
-const viewOf = (phone: ReturnType<typeof phoneOf>) => phone.received.findLast(message => message.type === 'view')!.view as RoomView;
+const viewOf = (phone: ReturnType<typeof phoneOf>) => phone.received.findLast(message => message.type === 'view')!.view as RoomView<'chinaso'>;
 
 async function openRoom() {
   render(<StrictMode><App /></StrictMode>);
@@ -49,7 +49,7 @@ async function playFrom(change: (game: Game, me: string, other: string) => void,
   players.forEach(phoneOf);
   await tap('Start the game');
   await see('Hand 1');
-  const saved = loadGame()!;
+  const saved = loadGame() as SavedGame<'chinaso'>;
   const [me, other] = saved.players.map(player => player.id);
   const { hand } = saved.game!;
   hand.turn = { ...hand.turn, seat: me, drawn: null };
@@ -68,7 +68,7 @@ async function resumeFrom(...args: Parameters<typeof playFrom>) {
   const { cleanup } = await import('@testing-library/react');
   cleanup();
   window.history.replaceState(null, '', '/#/host');
-  localStorage.setItem('chinaso.host.game', JSON.stringify({ ...saved, version: 1 }));
+  localStorage.setItem('chinaso.host.game', JSON.stringify({ ...saved, version: 2 }));
   render(<App />);
   await see(/The game is paused/);
   const phones = (args[1] ?? ['Ali', 'Mina']).map(phoneOf);
@@ -108,7 +108,7 @@ describe('getting into a room', () => {
       onMessage: (connId, data) => {
         const { type, name } = data as { type: string; name: string };
         const view: RoomView = {
-          you: 'g', paused: false, away: null, at: 0, game: null, options: { express: false, claimSeconds: 8 },
+          kind: 'chinaso', you: 'g', paused: false, away: null, at: 0, game: null, options: { express: false, claimSeconds: 8 },
           players: [{ id: 'h', name: 'Sara', online: true, isHost: true }, { id: 'g', name, online: true, isHost: false }],
         };
         if (type === 'hello') host.send(connId, { type: 'view', v: PROTOCOL, view });
@@ -172,7 +172,7 @@ describe('a turn, by tapping only', () => {
     await tap('king of spades');
     await tap('Discard');
     await see(/is playing\.$/);
-    const { hand } = loadGame()!.game!;
+    const { hand } = (loadGame() as SavedGame<'chinaso'>).game!;
     expect(hand.table.find(set => set.owner === me)!.meld.cards).toHaveLength(4);
     expect(hand.discard.at(-1)).toBe(c('KS'));
   });
@@ -188,7 +188,7 @@ describe('a turn, by tapping only', () => {
     await tap(/Swap the joker in the set of Ali/);
     const dialog = screen.getByRole('dialog', { name: 'Where does the joker go?' });
     await user.click(within(dialog).getByRole('button', { name: 'As the jack' }));
-    await waitFor(() => expect(loadGame()!.game!.hand.table[0].meld).toMatchObject({ low: 8, cards: cs('8H 9H 10H *') }));
+    await waitFor(() => expect((loadGame() as SavedGame<'chinaso'>).game!.hand.table[0].meld).toMatchObject({ low: 8, cards: cs('8H 9H 10H *') }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -274,14 +274,14 @@ describe('a turn, by tapping only', () => {
     await tap('Lay down');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lay down' }));
     await see('Your 5 cards');
-    expect(loadGame()!.game!.hand.table).toHaveLength(3);
+    expect((loadGame() as SavedGame<'chinaso'>).game!.hand.table).toHaveLength(3);
 
     await group('2 of diamonds', '3 of diamonds', '4 of diamonds');
     await see('You can lay down your sets.');
     await tap('Lay down');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lay down' }));
     await see('Your 2 cards');
-    expect(loadGame()!.game!.hand.table).toHaveLength(4);
+    expect((loadGame() as SavedGame<'chinaso'>).game!.hand.table).toHaveLength(4);
   });
 
   it('lets the host look up why someone can\'t join', async () => {
@@ -361,7 +361,7 @@ describe('when it is someone else\'s turn', () => {
     await tap('Change');
     await tap('I want it');
     await see('You asked for the queen of diamonds.');
-    expect(Object.values(loadGame()!.game!.hand.offer!.answers)).toEqual([true]);
+    expect(Object.values((loadGame() as SavedGame<'chinaso'>).game!.hand.offer!.answers)).toEqual([true]);
   });
 
   it('says when the game waits for your answer, also without a time limit', async () => {
@@ -384,9 +384,9 @@ describe('when it is someone else\'s turn', () => {
     act(() => within(dialog).getByRole('button', { name: 'Keep waiting' }).click());
     expect(screen.queryByRole('dialog')).toBeNull();
     act(() => { vi.advanceTimersByTime(60_000); });
-    expect(loadGame()!.game!.hand.turn.seat).toBe(other);
+    expect((loadGame() as SavedGame<'chinaso'>).game!.hand.turn.seat).toBe(other);
     act(() => screen.getByRole('button', { name: 'Skip now' }).click());
-    expect(loadGame()!.game!.hand.turn.seat).not.toBe(other);
+    expect((loadGame() as SavedGame<'chinaso'>).game!.hand.turn.seat).not.toBe(other);
     vi.useRealTimers();
   });
 
@@ -425,7 +425,7 @@ describe('the end of a hand and of the game', () => {
     await see('Waiting for the others.');
     act(() => phones.forEach(phone => phone.send({ type: 'ready', hand: 1 })));
     await see('Hand 2');
-    expect(loadGame()!.game!.results[0].winner).toBe(me);
+    expect((loadGame() as SavedGame<'chinaso'>).game!.results[0].winner).toBe(me);
   });
 
   it('names the winner, and starts again with the same group', async () => {
@@ -457,7 +457,7 @@ describe('leaving as the host', () => {
     expect(phone.received.some(message => message.type === 'ended')).toBe(false);
     act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
     await tap('End it for everyone');
-    await see('Seven hands. Everyone on their own phone.');
+    await see('Card games, everyone on their own phone.');
     expect(loadGame()).toBeNull();
     expect(screen.queryByText('Back to your room')).toBeNull();
   });

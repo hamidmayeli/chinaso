@@ -5,7 +5,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import type { HostSession, SeatRequest } from '../../multiplayer/hostSession';
 import type { RoomView } from '../../multiplayer/protocol';
 import { RemoveDialog } from './Menu';
-import { nameOf } from './types';
+import { isTeamGame, nameOf } from './types';
 
 /** A phone that locks for a moment is no reason to interrupt the host. */
 const SHOW_AT = 25;
@@ -17,15 +17,15 @@ export function AwayDialog({ view, session }: { view: RoomView; session: HostSes
   const seconds = useSecondsLeft(view.at, away.skipInMs);
   const [removing, setRemoving] = useState(false);
   const name = nameOf(view, away.seat);
-  if (removing) return <RemoveDialog name={name} onRemove={() => session.removePlayer(away.seat)} onClose={() => setRemoving(false)} />;
+  if (removing) return <RemoveDialog view={view} name={name} onRemove={() => session.removePlayer(away.seat)} onClose={() => setRemoving(false)} />;
   if (seconds === null || seconds > SHOW_AT) return null;
   return (
     <Dialog title={t('awayTitle', { name })} onClose={session.keepWaiting}>
-      <p className="text-[17px]">{t('awayText', { n: seconds })}</p>
-      {away.missed > 0 && <p>{t('awayMissed', { n: away.missed })}</p>}
+      <p className="text-[17px]">{t(isTeamGame(view.kind) ? 'awayTextTeam' : 'awayText', { n: seconds })}</p>
+      {!isTeamGame(view.kind) && away.missed > 0 && <p>{t('awayMissed', { n: away.missed })}</p>}
       <div className="flex gap-2">
         <button type="button" className="btn btn-light flex-1" onClick={session.keepWaiting}>{t('keepWaiting')}</button>
-        <button type="button" className="btn btn-main flex-1" onClick={session.skipNow}>{t('skipNow')}</button>
+        <button type="button" className="btn btn-main flex-1" onClick={session.skipNow}>{t(isTeamGame(view.kind) ? 'playNow' : 'skipNow')}</button>
       </div>
       <button type="button" className="btn btn-danger min-h-11" onClick={() => setRemoving(true)}>{t('removePlayer', { name })}</button>
     </Dialog>

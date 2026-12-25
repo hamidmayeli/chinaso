@@ -1,8 +1,10 @@
+import ReadyName from '../../components/ReadyName';
 import { MeldCards } from '../../components/Card';
 import { Bottom, Header, Screen } from '../../components/ui';
 import { HANDS, schedule } from '../../game/hands';
 import { handNeed } from '../../i18n/format';
 import { useLanguage } from '../../i18n/useLanguage';
+import ScoresButtons from './ScoresButtons';
 import { nameOf, type PlayProps } from './types';
 
 /** After each hand, and at the end of the game. */
@@ -13,7 +15,6 @@ export default function Scores({ view, game, act, host, onMenu }: PlayProps & { 
   // the game may also have ended because everyone else left, in the middle of a hand
   const isFinished = result?.hand === game.hand.number;
   const nextNumber = isOver ? undefined : schedule(view.options.express)[game.results.length];
-  const me = game.players.find(player => player.id === view.you);
   const ranking = [...game.players].sort((a, b) => Number(a.gone) - Number(b.gone) || a.total - b.total);
   const winnerNames = game.winners.map(seat => nameOf(view, seat));
   const winnerSets = isFinished && result.chinaso ? game.table.filter(set => set.owner === result.winner) : [];
@@ -54,9 +55,8 @@ export default function Scores({ view, game, act, host, onMenu }: PlayProps & { 
             const points = isFinished ? result.points[player.id] : undefined;
             return (
               <tr key={player.id} className={`h-12 ${lit ? 'bg-white text-ink' : 'bg-deep'} ${player.gone ? 'opacity-60' : ''}`}>
-                <th scope="row" className="max-w-0 truncate rounded-s-xl ps-3.5 text-start text-lg">
-                  <bdi>{nameOf(view, player.id)}</bdi>
-                  {!isOver && player.ready && <span className="ms-2 text-sm font-normal">{t('ready')}</span>}
+                <th scope="row" className="max-w-0 rounded-s-xl ps-3.5 text-start text-lg">
+                  <ReadyName name={nameOf(view, player.id)} isReady={!isOver && player.ready} />
                 </th>
                 <td className="text-end text-lg">{points === undefined ? '–' : num(points)}</td>
                 <td className="rounded-e-xl pe-3.5 text-end text-xl font-bold">{num(player.total)}</td>
@@ -80,7 +80,7 @@ export default function Scores({ view, game, act, host, onMenu }: PlayProps & { 
               <tbody>
                 {ranking.map(player => (
                   <tr key={player.id}>
-                    <th scope="row" className="max-w-24 truncate pe-2 text-start"><bdi>{nameOf(view, player.id)}</bdi></th>
+                    <th scope="row" className="max-w-24 pe-2"><span dir="auto" className="names block">{nameOf(view, player.id)}</span></th>
                     {game.results.map(({ hand, points }) => <td key={hand} className="px-1.5 py-0.5 text-end">{points[player.id] === undefined ? '–' : num(points[player.id])}</td>)}
                   </tr>
                 ))}
@@ -95,22 +95,7 @@ export default function Scores({ view, game, act, host, onMenu }: PlayProps & { 
         {nextNumber !== undefined && (
           <p className="text-center text-soft">{t('nextHand', { n: nextNumber, need: handNeed(t, HANDS[nextNumber - 1]) })}</p>
         )}
-        {isOver ? (
-          host ? <button type="button" className="btn btn-main min-h-14 text-lg" onClick={host.session.newGame}>{t('newGame')}</button>
-            : <p className="py-2 text-center">{t('waitNewGame')}</p>
-        ) : view.paused ? (
-          <>
-            <p role="status" className="text-center font-semibold">{t('paused')}</p>
-            {host && <button type="button" className="btn btn-main" onClick={host.session.continueGame}>{t('goOn')}</button>}
-          </>
-        ) : !me?.ready ? (
-          <button type="button" className="btn btn-main min-h-14 text-lg" onClick={() => act({ type: 'ready', hand: game.hand.number })}>{t('imReady')}</button>
-        ) : (
-          <>
-            <p role="status" className="py-1 text-center">{t('waitingReady')}</p>
-            {host && <button type="button" className="btn btn-quiet" onClick={host.session.nextHand}>{t('startAnyway')}</button>}
-          </>
-        )}
+        <ScoresButtons view={view} game={game} act={act} host={host} />
       </Bottom>
     </Screen>
   );

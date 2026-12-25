@@ -37,7 +37,7 @@ const joinAs = (token: string, name = token) => {
   phone.send(hello(token, name));
   return phone;
 };
-const viewOf = (phone: Phone) => phone.received.findLast(message => message.type === 'view')!.view as RoomView;
+const viewOf = (phone: Phone) => phone.received.findLast(message => message.type === 'view')!.view as RoomView<'chinaso'>;
 const gameOf = (phone: Phone) => viewOf(phone).game!;
 const at = ({ turn }: GameView) => ({ turn: turn.id, step: turn.step });
 
@@ -63,7 +63,7 @@ async function start(...tokens: string[]) {
   host.startGame();
   const ids = Object.fromEntries(tokens.map(token => [token, viewOf(phones[token]).you]));
   const hostId = host.getSnapshot().view.you;
-  const view = () => host.getSnapshot().view;
+  const view = () => host.getSnapshot().view as RoomView<'chinaso'>;
   const act = (seat: string, action: PlayerAction) => {
     const token = tokens.find(t => ids[t] === seat);
     if (token) phones[token].send(action);
@@ -361,13 +361,13 @@ describe('people who come and go', () => {
   it('leaves out whoever left after the final scores, and lets waiting strangers in', async () => {
     const { host, phones, ids } = await start('a', 'b', 'c', 'd');
     for (const token of ['a', 'b', 'c']) host.removePlayer(ids[token]);
-    expect(host.getSnapshot().view.game!.phase).toBe('playing');
+    expect((host.getSnapshot().view as RoomView<'chinaso'>).game!.phase).toBe('playing');
     host.newGame(); // not before the end
     expect(host.getSnapshot().view.game).not.toBeNull();
     phones.d.drop();
     const stranger = joinAs('new', 'New');
     joinAs('d').send({ type: 'leave' });
-    expect(host.getSnapshot().view.game!.phase).toBe('over');
+    expect((host.getSnapshot().view as RoomView<'chinaso'>).game!.phase).toBe('over');
     expect(stranger.last()).toEqual({ type: 'rejected', reason: 'started' });
     host.newGame();
     expect(host.getSnapshot().view.players.map(p => p.name)).toEqual(['Sara']);
@@ -458,7 +458,7 @@ describe('resuming on the host\'s phone', () => {
     const { turn } = view().game!;
     const next = track(createHostSession({ open: net.openHost, saved: stale }));
     await settle();
-    expect(next.getSnapshot().view.game!.turn.id).toBe(turn.id);
+    expect((next.getSnapshot().view as RoomView<'chinaso'>).game!.turn.id).toBe(turn.id);
     window.dispatchEvent(new StorageEvent('storage'));
     host.open(); // the older tab can't take it back
     host.useNewCode();
@@ -508,17 +508,17 @@ describe('resuming on the host\'s phone', () => {
     joinAs('b');
     next.act(ready);
     a.drop();
-    expect(next.getSnapshot().view.game!.phase).toBe('scores'); // b isn't ready yet
+    expect((next.getSnapshot().view as RoomView<'chinaso'>).game!.phase).toBe('scores'); // b isn't ready yet
   });
 
   it('settles a claim without those who are still away, also without a time limit', async () => {
     const host = newHost();
     await settle();
     const [a, b] = [joinAs('a'), joinAs('b')];
-    host.setOptions({ express: false, claimSeconds: null });
+    host.setOptions({ chinaso: { express: false, claimSeconds: null } });
     host.startGame();
     const me = host.getSnapshot().view.you;
-    const game = () => host.getSnapshot().view.game!;
+    const game = () => (host.getSnapshot().view as RoomView<'chinaso'>).game!;
     for (let i = 0; game().turn.seat !== me && i < 3; i++) {
       const phone = game().turn.seat === viewOf(a).you ? a : b;
       phone.send({ type: 'draw', ...at(gameOf(phone)), from: 'discard' });
@@ -530,9 +530,9 @@ describe('resuming on the host\'s phone', () => {
     const next = resume();
     await settle();
     next.continueGame();
-    expect(next.getSnapshot().view.game!.offer).not.toBeNull(); // cut off: nobody is here at all
+    expect((next.getSnapshot().view as RoomView<'chinaso'>).game!.offer).not.toBeNull(); // cut off: nobody is here at all
     joinAs('a').send({ type: 'claim', offer: game().offer!.id, want: false });
-    expect(next.getSnapshot().view.game!.offer).toBeNull();
+    expect((next.getSnapshot().view as RoomView<'chinaso'>).game!.offer).toBeNull();
   });
 
   it('says so when the browser can\'t save', async () => {
@@ -694,6 +694,6 @@ describe('a guest\'s phone', () => {
     expect(session.getSnapshot().refusal).not.toBeNull();
     session.leave();
     expect(session.getSnapshot().status).toBe('left');
-    expect(host.getSnapshot().view.game!.phase).toBe('over');
+    expect((host.getSnapshot().view as RoomView<'chinaso'>).game!.phase).toBe('over');
   });
 });

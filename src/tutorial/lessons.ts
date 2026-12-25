@@ -1,29 +1,15 @@
 import { cardNamed as c, cardsNamed as cs, type CardId } from '../game/cards';
-import { startGame, type Game, type Offer, type PlayerAction, type Seat } from '../game/engine';
+import { startGame, type Game, type Offer, type Seat } from '../game/engine';
 import { secureRandom } from '../multiplayer/random';
 import { readAs } from '../game/sets';
+import { KINDS, type GameKind } from '../games/registry';
+import { hokmLessons } from './hokmLessons';
+import { shelemLessons } from './shelemLessons';
+import { pasurLessons } from './pasurLessons';
+import { ME, pick, type Hint, type Progress, type Round } from './round';
 
-export const LESSON_IDS = ['draw', 'group', 'layDown', 'add', 'swap', 'discard', 'claim', 'chinaso'] as const;
-export type LessonId = (typeof LESSON_IDS)[number];
-
-export const ME = 'me';
 /** Clockwise. */
 export const SEATS = [ME, 'ali', 'mina'];
-
-/** What the player sees and has done so far. */
-export type Progress = { game: Game; picked: CardId[]; groups: CardId[][] };
-/** What to do next: which text, and the `data-spot` of everything that may be tapped. */
-export type Hint = { say: string; tap: string[] };
-/** One situation of a lesson. */
-export type Round = {
-  start: () => Game;
-  /** Null when the round is done. */
-  hint: (progress: Progress) => Hint | null;
-  /** Whether this move belongs to the lesson. */
-  allow: (action: PlayerAction, game: Game) => boolean;
-  /** What another player does by themselves. */
-  reply?: (game: Game) => { seat: Seat; action: PlayerAction } | null;
-};
 
 type Setup = {
   hand: string; ali?: string; mina?: string; deck?: string; pile?: string; turn?: Seat; hasDrawn?: boolean;
@@ -49,19 +35,10 @@ function setUp({ hand, ali = '3S 8D JC QH 2C', mina = '4C 6D 10S KH 5H', deck = 
   };
 }
 
-const spot = (card: CardId) => `card:${card}`;
 const sameCards = (a: CardId[], b: CardId[]) => a.length === b.length && a.every(card => b.includes(card));
 
-/** Leads to exactly these picked cards. */
-function pick(picked: CardId[], wanted: CardId[], say: string): Hint | null {
-  const wrong = picked.filter(card => !wanted.includes(card));
-  if (wrong.length > 0) return { say: 'unpick', tap: wrong.map(spot) };
-  const missing = wanted.filter(card => !picked.includes(card));
-  return missing.length > 0 ? { say, tap: missing.map(spot) } : null;
-}
-
 /** Leads to these groups, one after the other. `say` has a text for picking each of them. */
-function group({ picked, groups }: Progress, wanted: CardId[][], say: string[]): Hint | null {
+function group({ picked, groups }: Progress<'chinaso'>, wanted: CardId[][], say: string[]): Hint | null {
   const wrong = groups.find(cards => !wanted.some(other => sameCards(cards, other)));
   if (wrong) return { say: 'ungroup', tap: [`group:${wrong.join()}`] };
   const next = wanted.findIndex(cards => !groups.some(other => sameCards(cards, other)));
@@ -77,7 +54,7 @@ const sevens = cs('7H 7S 7C');
 const nines = cs('9H 9S *');
 const kings = cs('KD KS KC');
 
-export const lessons: Record<LessonId, Round[]> = {
+export const chinasoLessons = {
   draw: [
     {
       start: setUp({ hand: '7H 7S 4D 9C QS KD', deck: '7C', hasDrawn: false }),
@@ -145,7 +122,16 @@ export const lessons: Record<LessonId, Round[]> = {
     },
     allow: (action, game) => (isDown(game) ? action.type === 'discard' : action.type === 'layDown' && action.sets.length === 3),
   }],
-};
+} satisfies Record<string, Round<'chinaso'>[]>;
+
+const all = { chinaso: chinasoLessons, hokm: hokmLessons, shelem: shelemLessons, pasur: pasurLessons } satisfies { [K in GameKind]: Record<string, Round<K>[]> };
+export type LessonId = { [K in GameKind]: keyof (typeof all)[K] }[GameKind];
+/** Every game's lessons, in the order they are taught. */
+export const LESSONS = Object.fromEntries(KINDS.map(kind => [kind, Object.keys(all[kind])])) as Record<GameKind, LessonId[]>;
+export const LESSON_IDS = KINDS.flatMap(kind => LESSONS[kind]);
+export const kindOf = (id: LessonId) => KINDS.find(kind => LESSONS[kind].includes(id))!;
+/** For the lesson page, which treats all games the same. */
+export const roundsOf = (id: LessonId) => (all[kindOf(id)] as unknown as Record<LessonId, Round<GameKind>[]>)[id];
 
 const KEY = 'chinaso.learned';
 

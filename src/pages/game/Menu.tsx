@@ -3,9 +3,10 @@ import { HelpButton } from '../../components/ConnectionHelp';
 import RoomCode from '../../components/RoomCode';
 import { isSoundOn, setSound } from '../../components/sounds';
 import { Choice, Dialog, LanguageChoice } from '../../components/ui';
+import type { RoomView } from '../../multiplayer/protocol';
 import { useLanguage } from '../../i18n/useLanguage';
 import RulesText from '../RulesText';
-import { nameOf, type RoomProps } from './types';
+import { isTeamGame, nameOf, type RoomProps } from './types';
 
 export default function Menu({ view, roomId, host, onLeave, onClose, joinable }: RoomProps & { onClose: () => void; joinable: boolean }) {
   const { t } = useLanguage();
@@ -16,7 +17,7 @@ export default function Menu({ view, roomId, host, onLeave, onClose, joinable }:
   if (page === 'rules') {
     return (
       <Dialog title={t('howToPlay')} onClose={() => setPage('menu')}>
-        <RulesText />
+        <RulesText kind={view.kind} />
         <button type="button" className="btn btn-main sticky bottom-0" onClick={() => setPage('menu')}>{t('back')}</button>
       </Dialog>
     );
@@ -34,7 +35,7 @@ export default function Menu({ view, roomId, host, onLeave, onClose, joinable }:
   }
   if (removing !== null && host) {
     return (
-      <RemoveDialog name={nameOf(view, removing)} onClose={() => setRemoving(null)} onRemove={() => {
+      <RemoveDialog view={view} name={nameOf(view, removing)} onClose={() => setRemoving(null)} onRemove={() => {
         host.session.removePlayer(removing);
         setRemoving(null);
       }} />
@@ -81,11 +82,12 @@ export default function Menu({ view, roomId, host, onLeave, onClose, joinable }:
   );
 }
 
-export function RemoveDialog({ name, onRemove, onClose }: { name: string; onRemove: () => void; onClose: () => void }) {
+export function RemoveDialog({ view, name, onRemove, onClose }: { view: RoomView; name: string; onRemove: () => void; onClose: () => void }) {
   const { t } = useLanguage();
+  const isLast = view.game!.players.filter(player => !player.gone).length <= 2;
   return (
     <Dialog title={t('removePlayer', { name })} onClose={onClose}>
-      <p>{t('removeText')}</p>
+      <p>{t(!isTeamGame(view.kind) ? 'removeText' : isLast ? 'removeTextLast' : 'removeTextTeam')}</p>
       <div className="flex gap-2">
         <button type="button" className="btn btn-light flex-1 text-pip!" onClick={onRemove}>{t('remove')}</button>
         <button type="button" className="btn btn-main flex-1" onClick={onClose}>{t('cancel')}</button>

@@ -1,6 +1,5 @@
-import { MIN_PLAYERS } from '../game/cards';
-import { apply, startGame, type Game, type Options, type PlayerAction, type Seat, type SystemAction } from '../game/engine';
-import { viewFor } from '../game/view';
+import { defaultOptions, rulesOf, type AllOptions, type AnyAction, type GameKind } from '../games/registry';
+import type { BaseGame, Seat, SystemAction } from '../games/rules';
 import {
   parseClientMessage, PROTOCOL, type ActionRefusal, type HostMessage, type RejectReason, type RoomView,
 } from './protocol';
@@ -40,8 +39,10 @@ export interface HostSession {
   close(): void;
   /** Gives up on the old room code when it can't be opened again. Everyone has to join anew, and gets their seat back. */
   useNewCode(): void;
-  act(action: PlayerAction): void;
-  setOptions(options: Options): void;
+  act(action: AnyAction): void;
+  /** Which game to play. Only in the lobby. */
+  setKind(kind: GameKind): void;
+  setOptions(options: Partial<AllOptions>): void;
   movePlayer(playerId: Seat, by: -1 | 1): void;
   removePlayer(playerId: Seat): void;
   startGame(): void;
@@ -66,11 +67,9 @@ export const DROP_GRACE = 5_000;
 const BAD_MESSAGES_ALLOWED = 20;
 const CODES_TO_TRY = 5;
 
-export const defaultOptions: Options = { express: false, claimSeconds: 8 };
-
-export function createHostSession({ open: openTransport, hostName, saved }: { open: OpenHost } & (
-  | { hostName: string; saved?: undefined }
-  | { saved: SavedGame; hostName?: undefined }
+export function createHostSession({ open: openTransport, hostName, saved, kind = 'chinaso' }: { open: OpenHost } & (
+  | { hostName: string; kind?: GameKind; saved?: undefined }
+  | { saved: SavedGame; kind?: undefined; hostName?: undefined }
 )): HostSession {
   const me = randomId(); // this tab
   let roomId = newRoomCode();
@@ -79,18 +78,20 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
   let codesTried = 0;
 
   let status: HostStatus = 'opening';
+  let rules = rulesOf(kind);
   let options = defaultOptions;
-  let players: Player[] = saved ? [] : add([], { token: randomId(32), name: hostName, connId: null, isHost: true }) as Player[];
-  let game: Game | null = null;
+  let players: Player[] = saved ? [] : add([], { token: randomId(32), name: hostName!, connId: null, isHost: true }, 1) as Player[];
+  let game: BaseGame | null = null;
   let paused = false;
   /** `skipAt` is null while nobody else is online either, or while the host chose to wait. */
-  let away: { turn: number; skipAt: number | null; held: boolean } | null = null;
+  let away: { turn: number; seat: Seat; skipAt: number | null; held: boolean } | null = null;
   const removedTokens = new Set<string>();
   let isKept = saved !== undefined; // there is a saved game of ours
 
   const isUnfinished = () => game !== null && game.phase !== 'over';
   function restore(from: SavedGame) {
-    ({ roomId, peerToken, options, game } = from);
+    ({ roomId, peerToken, kind, options, game } = from);
+    rules = rulesOf(kind);
     wasOpen = true;
     players = from.players.map(player => ({ ...player, connId: null, online: player.isHost }));
     removedTokens.clear();
@@ -129,16 +130,17 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
   const roomView = (you: Seat, now: number): RoomView => ({
     you,
     players: publicPlayers(players),
-    options,
-    game: game && viewFor(game, you, now),
+    kind,
+    options: options[kind],
+    game: game && rules.viewFor(game, you, now),
     paused,
     away: game && away && {
-      seat: game.hand.turn.seat,
+      seat: away.seat,
       skipInMs: away.skipAt === null ? null : Math.max(0, away.skipAt - now),
-      missed: game.missed[game.hand.turn.seat] ?? 0,
+      missed: game.missed[away.seat] ?? 0,
     },
     at: now,
-  });
+  } as RoomView);
   const makeSnapshot = (): HostSnapshot => ({
     status, roomId, view: roomView(hostId, Date.now()), saved: isSaved, joinable, refusal,
     requests: [...strangers].flatMap(([connId, { name, seat }]) => (seat ? [{ connId, name, seat }] : [])),
@@ -168,18 +170,18 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
   };
 
   function save() {
-    isSaved = saveGame({ roomId, peerToken, players, options, game, removedTokens: [...removedTokens], savedAt: Date.now() });
+    isSaved = saveGame({ roomId, peerToken, players, kind, options, game, removedTokens: [...removedTokens], savedAt: Date.now() } as SavedGame);
     isKept ||= isSaved;
   }
 
   /** Follows whether the current player is offline, and since when. */
   function watchAway() {
-    const { turn } = game?.hand ?? {};
-    if (!game || !turn || paused || game.phase !== 'playing' || isOnline(turn.seat)) {
+    const turn = game && rules.turn(game);
+    if (!turn || paused || isOnline(turn.seat)) {
       away = null;
       return;
     }
-    if (away?.turn !== turn.id) away = { turn: turn.id, skipAt: null, held: false };
+    if (away?.turn !== turn.id) away = { turn: turn.id, seat: turn.seat, skipAt: null, held: false };
     if (away.held || isCutOff()) away.skipAt = null;
     else away.skipAt ??= Date.now() + SKIP_AFTER;
   }
@@ -187,7 +189,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
   function schedule() {
     clearTimeout(timer);
     if (ended || paused || game?.phase !== 'playing') return;
-    const times = [game.hand.offer?.deadline, away?.skipAt].filter(time => time != null);
+    const times = [rules.deadline(game), away?.skipAt].filter(time => time != null);
     if (times.length === 0) return;
     const due = Math.min(...times);
     timer = setTimeout(() => {
@@ -206,7 +208,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
     if (isReplaced()) return true;
     if (!slept || !game || paused) return false;
     away = null;
-    game = apply(game, { type: 'restartClaim' }, context());
+    game = rules.apply(game, { type: 'restartClock' }, context());
     changed();
     return true;
   }
@@ -227,7 +229,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
     notify();
   }
 
-  function setGame(next: Game) {
+  function setGame(next: BaseGame) {
     const left = next.gone.filter(seat => !game?.gone.includes(seat));
     game = next;
     for (const seat of left) {
@@ -241,18 +243,18 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
 
   function run(action: SystemAction) {
     if (!game) return;
-    const next = apply(game, action, context());
+    const next = rules.apply(game, action, context());
     if (next === game) return;
     setGame(next);
     changed();
   }
 
   /** Returns why it isn't allowed, or null. */
-  function play(seat: Seat, action: PlayerAction): ActionRefusal | null {
+  function play(seat: Seat, action: AnyAction): ActionRefusal | null {
     if (!game) return 'stale';
     if (paused) return 'paused';
-    const next = apply(game, action, context(), seat);
-    if (typeof next === 'string') return next;
+    const next = rules.apply(game, action, context(), seat);
+    if (typeof next === 'string') return next as ActionRefusal;
     if (next !== game) {
       setGame(next);
       changed();
@@ -264,8 +266,8 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
     paused = false;
     away = null;
     if (!game) return;
-    setGame(apply(game, { type: 'restartClaim' }, context()));
-    setGame(apply(game, { type: 'tick' }, context())); // nobody waits for those who are still away
+    setGame(rules.apply(game, { type: 'restartClock' }, context()));
+    setGame(rules.apply(game, { type: 'tick' }, context())); // nobody waits for those who are still away
   }
 
   const playersChanged = (next: Player[]) => {
@@ -276,7 +278,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
   /** Connects a phone to its player's seat. */
   const seatPlayer = (player: Player, connId: string, token = player.token) => {
     if (player.connId && player.connId !== connId) reject(player.connId, 'replaced');
-    if (game) game = apply(game, { type: 'back', seat: player.id }, context());
+    if (game) game = rules.apply(game, { type: 'back', seat: player.id }, context());
     playersChanged(update(players, player.id, { online: true, connId, token }));
   };
 
@@ -310,7 +312,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
       strangers.set(connId, { token, name, seat: null });
       return offerSeats(connId);
     }
-    const joined = add(players, { token, name, connId });
+    const joined = add(players, { token, name, connId }, rules.players.max);
     if (joined === 'full') return reject(connId, 'full');
     playersChanged(joined);
   };
@@ -319,7 +321,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
     if (ended) return;
     hasSlept();
     if (isReplaced()) return;
-    const message = parseClientMessage(data);
+    const message = parseClientMessage(data, kind);
     if (!message) {
       const count = (badMessages.get(connId) ?? 0) + 1;
       badMessages.set(connId, count);
@@ -468,7 +470,13 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
     },
     setOptions(next) {
       if (game) return;
-      options = next;
+      options = { ...options, ...next };
+      changed();
+    },
+    setKind(next) {
+      if (game || kind === next) return;
+      kind = next;
+      rules = rulesOf(kind);
       changed();
     },
     movePlayer(playerId, by) {
@@ -487,8 +495,8 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
       } else run({ type: 'remove', seat: playerId });
     },
     startGame() {
-      if (game || players.length < MIN_PLAYERS) return;
-      game = startGame(players.map(player => player.id), options, { random: secureRandom });
+      if (game || players.length < rules.players.min || players.length > rules.players.max) return;
+      game = rules.start(players.map(player => player.id), options[kind], context());
       changed();
     },
     newGame() {
@@ -499,7 +507,7 @@ export function createHostSession({ open: openTransport, hostName, saved }: { op
       removedTokens.clear();
       for (const [connId, { token, name }] of [...strangers]) {
         strangers.delete(connId);
-        const joined = add(players, { token, name, connId });
+        const joined = add(players, { token, name, connId }, rules.players.max);
         if (joined === 'full') reject(connId, 'full');
         else players = joined;
       }

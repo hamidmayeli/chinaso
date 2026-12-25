@@ -1,10 +1,8 @@
 import { decksFor, sumPoints, type CardId } from './cards';
+import type { Context, Seat, SystemAction } from '../games/rules';
 import { deal, shuffle, type Random } from './deal';
 import { HANDS, schedule } from './hands';
 import { placements, readAs, type End, type Meld } from './sets';
-
-/** A player's ID. */
-export type Seat = string;
 
 export type Options = {
   express: boolean;
@@ -77,22 +75,13 @@ export type PlayerAction =
   | { type: 'claim'; offer: number; want: boolean }
   | { type: 'ready'; hand: number };
 
-/** Things that only the host's phone does. */
-export type SystemAction =
-  | { type: 'tick' }
-  | { type: 'skip'; turn: number }
-  | { type: 'remove'; seat: Seat }
-  | { type: 'back'; seat: Seat }
-  | { type: 'restartClaim' }
-  | { type: 'nextHand' };
-
 export const refusals = [
   'stale', 'notYourTurn', 'drawFirst', 'alreadyDrew', 'mustTake', 'noDiscard', 'notYourCard', 'badSet', 'wrongSets',
   'notDown', 'doesNotFit', 'sameCard', 'waitForClaims', 'cannotClaim', 'ownDiscard',
 ] as const;
 export type Refusal = (typeof refusals)[number];
 
-export type Context = { now: number; random: Random; online(seat: Seat): boolean };
+export type { Context, Seat, SystemAction };
 
 export const MISSED_LIMIT = 3;
 const EVENTS_KEPT = 12;
@@ -222,7 +211,7 @@ function runSystem(game: Game, action: SystemAction, context: Context): boolean 
   switch (action.type) {
     case 'tick':
       return game.phase === 'scores' ? startIfReady(game, context) : settle(game, context);
-    case 'restartClaim':
+    case 'restartClock':
       if (hand.offer?.deadline == null) return false;
       hand.offer.deadline = claimDeadline(game, context);
       return true;

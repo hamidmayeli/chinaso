@@ -4,10 +4,10 @@ import { useLanguage } from '../../i18n/useLanguage';
 import type { TextKey } from '../../i18n/en';
 import type { ActionRefusal } from '../../multiplayer/protocol';
 import { AwayDialog, RequestDialog } from './HostDialogs';
+import { useGameLook } from '../../components/useGameLook';
+import { SCREENS } from '../screens';
 import Lobby from './Lobby';
 import Menu from './Menu';
-import Scores from './Scores';
-import Table from './Table';
 import type { RoomProps } from './types';
 
 /** Everything that happens in a room, on the host's phone and on the guests'. */
@@ -16,6 +16,8 @@ export default function Room({ notice, joinable = true, ...props }: RoomProps & 
   const [showMenu, setShowMenu] = useState(false);
   const onMenu = () => setShowMenu(true);
   const { game } = view;
+  const { Table, Scores } = SCREENS[view.kind];
+  useGameLook(view.kind);
   const request = host?.requests[0];
   return (
     <Notice value={notice ?? null}>
@@ -30,7 +32,7 @@ export default function Room({ notice, joinable = true, ...props }: RoomProps & 
   );
 }
 
-const texts: Partial<Record<ActionRefusal, TextKey>> = { waitForClaims: 'refusedWait', paused: 'refusedPaused', sameCard: 'keepCard' };
+const texts: Partial<Record<ActionRefusal, TextKey>> = { waitForClaims: 'refusedWait', paused: 'refusedPaused', sameCard: 'keepCard', followSuit: 'refusedFollow', trumpFirst: 'refusedTrump', mustTake: 'refusedTake' };
 
 function RefusalNotice({ refusal }: Pick<RoomProps, 'refusal'>) {
   const { t } = useLanguage();

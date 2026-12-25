@@ -41,7 +41,7 @@ function onPhoneOf(you: string, withOffer = false) {
   game.hand.offer = withOffer ? { id: 900, card: c('QD', 1), by: 'c', answers: {}, passed: false, deadline: null } : null;
   const table = () => {
     const view: RoomView = {
-      you, paused: false, away: null, at: 0, options: game.options, game: viewFor(game, you, 0),
+      kind: 'chinaso', you, paused: false, away: null, at: 0, options: game.options, game: viewFor(game, you, 0),
       players: game.seats.map(id => ({ id, name: id, online: true, isHost: id === 'a' })),
     };
     return <LanguageProvider><Table view={view} game={view.game!} roomId="1" act={() => {}} refusal={null} onLeave={() => {}} onMenu={() => {}} /></LanguageProvider>;

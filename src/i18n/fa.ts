@@ -1,7 +1,9 @@
 import type { Texts } from './en';
+import { gamesFa } from './games';
 
 export const fa: Texts = {
-  tagline: 'هفت دست بازی، هر کس با گوشی خودش.',
+  ...gamesFa,
+  tagline: 'بازی با ورق، هر کس با گوشی خودش.',
   language: 'زبان',
   resumeGame: 'ادامهٔ بازی',
   resumeLobby: 'برگشت به اتاق',
@@ -19,12 +21,12 @@ export const fa: Texts = {
   cameraFailed: 'اینجا نمی‌شود از دوربین استفاده کرد. کد اتاق را بنویس.',
   howToPlay: 'راهنمای بازی',
   learn: 'یادگیری با بازی',
-  learnText: 'هشت درس کوتاه، هر بار یک حرکت.',
+  learnText: 'درس‌های کوتاه، هر بار یک حرکت.',
   learned: 'انجام شده',
   startLearning: 'شروع',
   goOnLearning: 'درس بعدی',
   inviteTitle: 'تازه با چیناسو آشنا شده‌ای؟',
-  inviteText: 'در هشت درس کوتاه با بازی یادش بگیر.',
+  inviteText: 'در چند درس کوتاه با بازی یادش بگیر.',
   lessonTitle: '{n}. {title}',
   notThisMove: 'این حرکت مال این درس نیست.',
   goodGoOn: 'خوب است! یکی دیگر…',
@@ -35,6 +37,7 @@ export const fa: Texts = {
   name1: 'سارا',
   name2: 'علی',
   name3: 'مینا',
+  name4: 'رضا',
   right: 'درست:',
   wrong: 'نادرست:',
   exampleTitle: 'نمونهٔ {need}',

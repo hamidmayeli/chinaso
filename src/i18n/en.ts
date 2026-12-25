@@ -1,6 +1,9 @@
+import { gamesEn } from './games';
+
 /** `{n|card|cards}` picks the first form when n is 1. */
 export const en = {
-  tagline: 'Seven hands. Everyone on their own phone.',
+  ...gamesEn,
+  tagline: 'Card games, everyone on their own phone.',
   language: 'Language',
   resumeGame: 'Resume your game',
   resumeLobby: 'Back to your room',
@@ -18,12 +21,12 @@ export const en = {
   cameraFailed: 'The camera can\'t be used here. Type the room code instead.',
   howToPlay: 'How to play',
   learn: 'Learn by playing',
-  learnText: 'Eight short lessons, one move at a time.',
+  learnText: 'Short lessons, one move at a time.',
   learned: 'done',
   startLearning: 'Start',
   goOnLearning: 'Next lesson',
   inviteTitle: 'New to Chinaso?',
-  inviteText: 'Learn it by playing, in eight short lessons.',
+  inviteText: 'Learn it by playing, in short lessons.',
   lessonTitle: '{n}. {title}',
   notThisMove: 'That move is not for this lesson.',
   goodGoOn: 'Good! One more…',
@@ -34,6 +37,7 @@ export const en = {
   name1: 'Sara',
   name2: 'Ali',
   name3: 'Mina',
+  name4: 'Reza',
   right: 'Right:',
   wrong: 'Wrong:',
   exampleTitle: '{need}, for example',

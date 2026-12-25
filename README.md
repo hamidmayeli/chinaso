@@ -1,8 +1,13 @@
 # chinaso
 
-The card game [Chinaso](https://markgutierrez.com/chinaso/) for 2 to 10 people in the same room, each on their own phone. In English and Farsi.
+Card games for people in the same room, each on their own phone. In English and Farsi:
 
-One person opens a room and plays along. The others scan the QR code, with their phone's camera or in the app, or type the 9-digit room code. There are no accounts and there is no server of our own: the game runs in the host's browser, and the phones talk to it directly over WebRTC. The public [PeerJS](https://peerjs.com/) service only helps them find each other.
+- [Chinaso](https://markgutierrez.com/chinaso/), for 2 to 10 players
+- [Hokm](https://officialgamerules.org/game-rules/hokm/), for 2 to 4 players
+- [Shelem](https://gamingrooms.net/blog/en/shelem-rules), for 2 to 4 players, and [the version for two](https://fa.wikipedia.org/wiki/شلم_(بازی))
+- [Pasur](https://playpasur.com/rules), for 2 to 4 players, with a few rules from [Wikipedia](https://fa.wikipedia.org/wiki/چهاربرگ)
+
+One person opens a room, picks the game and plays along. The others scan the QR code, with their phone's camera or in the app, or type the 9-digit room code. There are no accounts and there is no server of our own: the game runs in the host's browser, and the phones talk to it directly over WebRTC. The public [PeerJS](https://peerjs.com/) service only helps them find each other.
 
 ## Development
 
@@ -22,7 +27,8 @@ Phones on the same network can open the dev server by its IP address, but instal
 
 | Folder | What is in it |
 | --- | --- |
-| `src/game` | The rules as pure functions. `engine.ts` applies an action to the game or refuses it, `view.ts` makes what one player may see, `layout.ts` is how a player arranged their hand. |
+| `src/game` | The rules of Chinaso as pure functions. `engine.ts` applies an action to the game or refuses it, `view.ts` makes what one player may see, `layout.ts` is how a player arranged their hand. |
+| `src/games` | The other games. `rules.ts` is what every game offers to the room, `registry.ts` lists them, `table.ts` and `tricks.ts` are what they have in common. To add a game, add it there and in `src/pages/screens.tsx`; the compiler names the rest. |
 | `src/multiplayer` | `hostSession.ts` owns the game and the players, `guestSession.ts` is the other phones. `transport.ts` is the only file that knows PeerJS; tests replace it with `src/test/fakeNetwork.ts`. |
 | `src/pages`, `src/components` | The screens. Host and guests use the same ones. |
 | `src/tutorial` | "Learn by playing": short lessons on the real table and the real rules, with prepared cards and no room. `lessons.ts` says what each lesson asks for and allows. |

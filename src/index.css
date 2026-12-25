@@ -19,6 +19,31 @@
   --color-fresh: #8fe3ea;
 }
 
+/* every game has its own table */
+:root[data-game='hokm'] {
+  --color-felt: #17653f;
+  --color-deep: #0d4529;
+  --color-line: #37875c;
+  --color-faded: #1f583b;
+  --color-soft: #d2efdf;
+}
+
+:root[data-game='shelem'] {
+  --color-felt: #4a2c6b;
+  --color-deep: #321b4c;
+  --color-line: #72529a;
+  --color-faded: #56397a;
+  --color-soft: #e6dbf3;
+}
+
+:root[data-game='pasur'] {
+  --color-felt: #7a3a1e;
+  --color-deep: #55260f;
+  --color-line: #a05c3a;
+  --color-faded: #7f4527;
+  --color-soft: #f7e1d3;
+}
+
 @layer base {
   html {
     background: var(--color-felt);
@@ -79,6 +104,17 @@
     background: repeating-conic-gradient(var(--color-pip) 0 25%, #e0506b 0 50%) 0 0 / 14px 14px;
     box-shadow: 3px 3px 0 #cfe3e5, 6px 6px 0 #9fc4c8;
   }
+}
+
+/* a name that is too long loses its end, in whichever language it is, and stays where the page begins */
+.names {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[dir='rtl'] .names {
+  text-align: right;
 }
 
 /* a lesson has its text above the table */
@@ -145,7 +181,95 @@
   100% { transform: translateX(100%); opacity: 0; }
 }
 
+/* what falls after a kot or at the end of a game */
+.confetti {
+  display: none;
+}
+@keyframes confetti {
+  0% { transform: translateY(-12vh) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(108vh) rotate(var(--turn)); opacity: 0; }
+}
+/* the suit that was just named */
+.trump-reveal {
+  display: none;
+}
+@keyframes trump-reveal {
+  0% { transform: scale(0.2) rotate(-40deg); opacity: 0; }
+  25%, 70% { transform: none; opacity: 1; }
+  100% { transform: translate(var(--badge, 38vw), -34vh) scale(0.12); opacity: 0; }
+}
+@keyframes turn-glow {
+  50% { box-shadow: 0 0 0 6px rgb(255 200 61 / 0.4); }
+}
+@keyframes lands {
+  from { opacity: 0; transform: translateX(-3.500rem) rotateY(90deg); }
+}
+/* two players with their piles: on a low table everything beside each other, on a high one the trick in between */
+.duel {
+  --w: min(13cqw, 29cqh);
+  --y: 0.25;
+  grid-template: 'theirs them' auto 'theirs trick' 1fr 'mine trick' 1fr 'mine me' auto / 1fr 1fr;
+}
+@container (min-height: 330px) {
+  .duel {
+    --w: min(18cqw, 15cqh);
+    --y: 0.5;
+    row-gap: 4px;
+    grid-template: 'them' auto 'theirs' auto 'trick' 1fr 'mine' auto 'me' auto / 1fr;
+  }
+}
+@keyframes turns-up {
+  from { transform: rotateY(90deg); }
+}
+@keyframes bid-pop {
+  40% { transform: scale(1.5); }
+}
+@keyframes suit-wave {
+  50% { transform: translateY(-7px) scale(1.15); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .turns-up {
+    animation: turns-up 0.3s 0.15s ease-out backwards;
+  }
+  .bid-pop {
+    animation: bid-pop 0.4s ease-out;
+  }
+  .lands {
+    animation: lands 0.35s ease-out;
+  }
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .confetti > span {
+    position: absolute;
+    top: 0;
+    animation: confetti 2.6s ease-in both;
+  }
+  [dir='rtl'] .trump-reveal {
+    --badge: -38vw;
+  }
+  .trump-reveal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: trump-reveal 1.5s ease-in-out both;
+  }
+  .turn-glow {
+    animation: turn-glow 1.4s ease-in-out infinite;
+  }
+  .suit-wave {
+    animation: suit-wave 1.2s ease-in-out infinite;
+  }
   .turn-chip {
     transition: background-color 300ms, color 300ms;
   }

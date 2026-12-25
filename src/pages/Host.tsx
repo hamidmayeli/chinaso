@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useNavigate } from 'react-router';
+import GamePicker from '../components/GamePicker';
 import NameForm from '../components/NameForm';
 import { Dialog, Message } from '../components/ui';
+import { useGameLook } from '../components/useGameLook';
 import { useWakeLock } from '../components/useWakeLock';
+import type { GameKind } from '../games/registry';
 import { useLanguage } from '../i18n/useLanguage';
 import { createHostSession, type HostSession } from '../multiplayer/hostSession';
 import { loadGame } from '../multiplayer/savedGame';
@@ -17,6 +20,9 @@ export default function Host() {
     const saved = loadGame();
     return saved && createHostSession({ open: openHost, saved });
   });
+
+  const [kind, setKind] = useState<GameKind>('chinaso');
+  useGameLook(session ? null : kind);
 
   // Not at once: React mounts twice in development, and the service would see two phones ask for the same code
   useEffect(() => {
@@ -44,7 +50,9 @@ export default function Host() {
   if (session) return <HostRoom session={session} isLeaving={isLeaving} onHome={goHome} />;
   return (
     <NameForm title={t('openRoom')} button={t('openRoom')} onBack={goHome}
-      onSubmit={hostName => setSession(createHostSession({ open: openHost, hostName }))} />
+      onSubmit={hostName => setSession(createHostSession({ open: openHost, hostName, kind }))}>
+      <GamePicker value={kind} onChange={setKind} />
+    </NameForm>
   );
 }
 

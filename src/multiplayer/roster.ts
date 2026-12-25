@@ -1,4 +1,3 @@
-import { MAX_PLAYERS } from '../game/cards';
 import type { PublicPlayer } from './protocol';
 import { randomId } from './random';
 
@@ -32,8 +31,8 @@ export const update = (players: Player[], id: string, changes: Partial<Player>) 
 
 export function add(players: Player[], { token, name, connId, isHost = false }: {
   token: string; name: string; connId: string | null; isHost?: boolean;
-}): Player[] | 'full' {
-  if (players.length >= MAX_PLAYERS) return 'full';
+}, max: number): Player[] | 'full' {
+  if (players.length >= max) return 'full';
   return [...players, { id: randomId(8), token, connId, isHost, name: uniqueName(name, players), online: true }];
 }
 

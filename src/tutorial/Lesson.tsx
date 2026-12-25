@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/ui';
 import type { CardId } from '../game/cards';
-import { apply, type PlayerAction, type Seat } from '../game/engine';
-import { viewFor } from '../game/view';
+import { RULES, rulesOf, type AnyAction } from '../games/registry';
+import type { Seat, SystemAction } from '../games/rules';
 import { lessonTexts } from '../i18n/lessons';
 import { useLanguage } from '../i18n/useLanguage';
 import { secureRandom } from '../multiplayer/random';
 import type { RoomView } from '../multiplayer/protocol';
-import Table from '../pages/game/Table';
-import { LESSON_IDS, lessons, ME, saveLearned, SEATS, type LessonId, type Progress } from './lessons';
+import { useGameLook } from '../components/useGameLook';
+import { SCREENS } from '../pages/screens';
+import { kindOf, LESSONS, roundsOf, saveLearned, type LessonId } from './lessons';
+import { ME } from './round';
 
 const REPLY_AFTER = 1_800;
 const NEXT_ROUND_AFTER = 1_500; // time to see where the card went
@@ -17,27 +19,34 @@ const nothing = { picked: [] as CardId[], groups: [] as CardId[][], isNudged: fa
 /** A lesson on the real table, with the real rules but without a room. */
 export default function Lesson({ id, onNext, onAgain, onClose }: { id: LessonId; onNext: (() => void) | null; onAgain: () => void; onClose: () => void }) {
   const { t, language } = useLanguage();
-  const rounds = lessons[id];
+  const kind = kindOf(id);
+  const rules = rulesOf(kind);
+  const { Table } = SCREENS[kind];
+  useGameLook(kind);
+  const rounds = roundsOf(id);
   const [round, setRound] = useState(0);
   const [game, setGame] = useState(() => rounds[0].start());
   // isNudged: the last move was not for this lesson
   const [{ isNudged, ...arranged }, setArranged] = useState(nothing);
   const { hint: hintFor, allow, reply } = rounds[round];
-  const progress: Progress = { game, ...arranged };
+  const progress = { game, ...arranged };
   const hint = hintFor(progress);
   const isLast = round === rounds.length - 1;
   const isDone = hint === null && isLast;
 
-  const run = useCallback((seat: Seat, action: PlayerAction) => setGame(current => {
-    const next = apply(current, action, { now: 0, random: secureRandom, online: () => true }, seat);
-    return typeof next === 'string' ? current : next;
-  }), []);
-  const act = (action: PlayerAction) => {
+  const run = useCallback((seat: Seat | null, action: AnyAction | SystemAction) => {
+    const context = { now: Date.now(), random: secureRandom, online: () => true };
+    setGame(current => {
+      const next = seat === null ? rules.apply(current, action as SystemAction, context) : rules.apply(current, action, context, seat);
+      return typeof next === 'string' ? current : next as typeof current;
+    });
+  }, [rules]);
+  const act = (action: AnyAction) => {
     const isAllowed = hint !== null && allow(action, game);
     setArranged(current => ({ ...current, isNudged: !isAllowed }));
     if (isAllowed) run(ME, action);
   };
-  const onArrange = useCallback((picked: CardId[], groups: CardId[][]) => {
+  const onArrange = useCallback((picked: CardId[], groups: CardId[][] = []) => {
     setArranged(current => {
       const sameGroups = JSON.stringify(current.groups) === JSON.stringify(groups);
       if (sameGroups && JSON.stringify(current.picked) === JSON.stringify(picked)) return current;
@@ -54,6 +63,14 @@ export default function Lesson({ id, onNext, onAgain, onClose }: { id: LessonId;
     const timer = setTimeout(() => run(seat, action), REPLY_AFTER);
     return () => clearTimeout(timer);
   }, [answerKey, run]);
+
+  // the others play, and tricks are cleared away, until the lesson is done
+  const due = isDone ? null : rules.deadline(game);
+  useEffect(() => {
+    if (due === null) return;
+    const timer = setTimeout(() => run(null, { type: 'tick' }), Math.max(0, due - Date.now()) + 5);
+    return () => clearTimeout(timer);
+  }, [due, run]);
 
   const goesOn = hint === null && !isLast;
   useEffect(() => {
@@ -78,18 +95,18 @@ export default function Lesson({ id, onNext, onAgain, onClose }: { id: LessonId;
     if (isDone) nextButton.current?.focus();
   }, [isDone]);
 
-  const view = useMemo((): RoomView => ({
-    you: ME, paused: false, away: null, at: 0, options: game.options,
+  const view = useMemo(() => ({
+    kind, you: ME, paused: false, away: null, at: 0, options: game.options,
     // the table stays as it was when the hand ends
-    game: { ...viewFor(game, ME, 0), phase: 'playing' },
-    players: SEATS.map((seat, i) => ({ id: seat, name: t(`name${i + 1}` as 'name1'), online: true, isHost: i === 0 })),
-  }), [game, t]);
+    game: { ...(RULES[kind].viewFor as (...args: unknown[]) => object)(game, ME, 0), phase: 'playing' },
+    players: game.seats.map((seat, i) => ({ id: seat, name: t(`name${i + 1}` as 'name1'), online: true, isHost: i === 0 })),
+  } as RoomView), [game, kind, t]);
 
   const { shared, lessons: texts } = lessonTexts[language];
   const { title, steps, done } = texts[id];
   const say = hint === null ? (isLast ? done : t('goodGoOn')) : steps[hint.say] ?? shared[hint.say];
   const targets = hint?.tap.map(spot => `.lesson [data-spot="${spot}"]`).join();
-  const number = LESSON_IDS.indexOf(id) + 1;
+  const number = LESSONS[kind].indexOf(id) + 1;
   return (
     <div className="lesson mx-auto flex h-dvh max-w-[480px] flex-col">
       {targets && <style>{`${targets} { outline: 4px solid #ffc83d; } @media (prefers-reduced-motion: no-preference) { ${targets} { animation: coach 1.1s ease-in-out infinite; } }`}</style>}

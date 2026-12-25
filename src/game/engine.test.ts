@@ -232,7 +232,7 @@ describe('taking a discard outside your turn', () => {
   });
 
   it('gives everyone the full time again after the host was away', () => {
-    const game = apply(drawn(start), { type: 'restartClaim' }, context({ now: 50_000 }));
+    const game = apply(drawn(start), { type: 'restartClock' }, context({ now: 50_000 }));
     expect(game.hand.offer!.deadline).toBe(58_000);
   });
 

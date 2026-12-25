@@ -14,7 +14,7 @@ export default function Players({ view, game }: Pick<PlayProps, 'view' | 'game'>
         return (
           <li key={id} data-spot={`seat:${id}`} aria-current={playing || undefined}
             className={`turn-chip min-w-0 rounded-[10px] px-1 py-1 text-center leading-snug ${playing ? 'bg-white text-ink' : 'bg-deep'}`}>
-            <div className="truncate text-sm font-bold"><bdi>{nameOf(view, id)}</bdi></div>
+            <div dir="auto" className="truncate text-sm font-bold">{nameOf(view, id)}</div>
             <div className={`truncate text-[13px] ${playing ? 'text-ink' : 'text-soft'}`}>
               {!online ? t('offline') : down ? t('cardsDown', { n: cards }) : num(cards)}
             </div>

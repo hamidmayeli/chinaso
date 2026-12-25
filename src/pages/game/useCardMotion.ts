@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { addGhost, copyOf, isStill } from '../../components/flight';
 import type { GameEvent } from '../../game/engine';
 import type { GameView } from '../../game/view';
 
@@ -15,23 +16,6 @@ function findSpots(root: HTMLElement) {
     spots.set(element.dataset.spot!, { rect: element.getBoundingClientRect(), element, size: element.dataset.size });
   }
   return spots;
-}
-
-/** An element over the page, for as long as it moves. */
-function addGhost({ left, top, width, height }: DOMRect) {
-  const ghost = document.createElement('div');
-  ghost.setAttribute('aria-hidden', 'true');
-  ghost.className = 'card-ghost';
-  Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
-  document.body.append(ghost);
-  return ghost;
-}
-
-function copyOf(element: HTMLElement) {
-  const copy = element.cloneNode(true) as HTMLElement;
-  copy.removeAttribute('data-spot');
-  copy.style.width = '100%';
-  return copy;
 }
 
 /** Moves a copy of the card from one place to another. `face` is null for a card that only its owner may see. */
@@ -116,8 +100,7 @@ export function useCardMotion(game: GameView, you: string) {
       if (rect) piles.current.set(pile, rect);
     }
 
-    const isStill = typeof root.current.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!old || isStill) return;
+    if (!old || isStill(root.current)) return;
     const { left, top, width, height } = root.current.getBoundingClientRect();
     // after the screen was turned, nobody knows until they are shown again
     const discard = piles.current.get('discard') ?? new DOMRect(left + width / 2 - 24, top + height / 2 - 31, 48, 62);

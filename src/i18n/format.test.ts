@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { c } from '../test/cards';
 import { en } from './en';
 import { fa } from './fa';
-import { cardName, handNeed, translate, type Translate } from './format';
+import { listNames, cardName, handNeed, translate, type Translate } from './format';
 
 const t: Translate = (key, params) => translate('en', key, params);
 const tf: Translate = (key, params) => translate('fa', key, params);
@@ -12,6 +12,8 @@ it('fills in numbers, plurals and names', () => {
   expect(t('yourCards', { n: 12 })).toBe('Your 12 cards');
   expect(tf('yourCards', { n: 12 })).toBe('۱۲ کارت تو');
   expect(t('playing', { name: 'Ali' })).toBe('Ali is playing.');
+  expect(listNames('en', ['علی', 'Reza'])).toBe('\u2068علی\u2069 and Reza');
+  expect(listNames('fa', ['علی', 'Reza'])).toBe('علی و \u2068Reza\u2069');
   expect(t('playing', { name: 'علی' })).toBe('\u2068علی\u2069 is playing.');
 });
 

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { CardFace } from '../components/Card';
+import { kindName } from '../components/names';
 import RoomScanner from '../components/RoomScanner';
 import { unlockAudio } from '../components/sounds';
 import { Bottom, Dialog, Icon, LanguageChoice, Screen } from '../components/ui';
@@ -88,8 +89,9 @@ export default function Home() {
             <span className="min-w-0">
               <b>{t(saved.game ? 'resumeGame' : 'resumeLobby')}</b>
               <span className="block text-[15px]">
+                {kindName(t, saved.kind)}{' · '}
                 {saved.game && saved.players.length > 1
-                  ? t('resumeHand', { hand: saved.game.hand.number, names: list(saved.players.filter(p => !p.isHost).map(p => p.name)) })
+                  ? t(saved.kind === 'chinaso' ? 'resumeHand' : 'resumeRound', { hand: saved.game.hand.number, names: list(saved.players.filter(p => !p.isHost).map(p => p.name)) })
                   : t('resumeRoom', { code: showCode(saved.roomId) })}
               </span>
             </span>

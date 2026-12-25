@@ -2,11 +2,17 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { cardsNamed } from '../game/cards';
+import { cardNamed, cardsNamed } from '../game/cards';
 import { readings } from '../game/sets';
 import { rightSets, wrongSets } from '../i18n/examples';
 import { lessonTexts } from '../i18n/lessons';
-import { LESSON_IDS, lessons, loadLearned, ME } from './lessons';
+import { chinasoLessons, LESSON_IDS, loadLearned } from './lessons';
+import { hokmLessons } from './hokmLessons';
+import { ME } from './round';
+import { pasurLessons } from './pasurLessons';
+import { shelemLessons } from './shelemLessons';
+import { choices } from '../games/pasur/engine';
+import { exampleSurs, exampleTakes } from '../i18n/pasurRules';
 
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
 const user = userEvent.setup({ advanceTimers: ms => vi.advanceTimersByTime(ms) });
@@ -36,17 +42,44 @@ describe.each(['en', 'fa'] as const)('in %s', language => {
       else act(() => { vi.advanceTimersByTime(2_000); });
     }
     expect(loadLearned()).toEqual([id]);
+    // the others don't play on
+    act(() => { vi.advanceTimersByTime(10_000); });
+    expect(text()).toContain(done);
   });
 });
 
 it('starts every lesson with possible cards and sets', () => {
-  for (const rounds of Object.values(lessons)) {
+  for (const rounds of Object.values(chinasoLessons)) {
     for (const { start } of rounds) {
       const { hand } = start();
       const all = [...Object.values(hand.hands).flat(), ...hand.table.flatMap(set => set.meld.cards), ...hand.discard];
       expect(new Set(all).size).toBe(all.length);
       expect(hand.table.every(set => readings(set.meld.cards).length > 0)).toBe(true);
       expect(hand.hands[ME].length).toBeGreaterThan(1);
+    }
+  }
+});
+
+it('starts every lesson of Hokm with each card once, and enough to go on', () => {
+  for (const rounds of Object.values(hokmLessons)) {
+    for (const { start } of rounds) {
+      const { hands, stock, trick, stage } = start().hand;
+      const all = [...Object.values(hands).flat(), ...stock, ...trick.map(play => play.card)];
+      expect(new Set(all).size).toBe(all.length);
+      if (stage === 'trump') expect(all).toHaveLength(52);
+      if (stage === 'pick') expect(stock).toHaveLength(22);
+    }
+  }
+});
+
+it('starts every lesson of Shelem with each card once, and whole hands where it matters', () => {
+  for (const rounds of Object.values(shelemLessons)) {
+    for (const { start } of rounds) {
+      const { hands, piles, aside, trick, stage } = start().hand;
+      const all = [...Object.values(hands).flat(), ...Object.values(piles).flat(2), ...aside, ...trick.map(play => play.card)];
+      expect(new Set(all).size).toBe(all.length);
+      if (stage === 'bid') expect(all).toHaveLength(52);
+      if (stage === 'bury') expect(hands[ME]).toHaveLength(16);
     }
   }
 });
@@ -154,4 +187,19 @@ it('leads from the lessons to the rules, and back', async () => {
   expect(await screen.findByRole('heading', { name: 'How to play' })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Back' }));
   expect(await screen.findByRole('heading', { name: 'Learn by playing' })).toBeTruthy();
+});
+
+it('starts every lesson of Pasur with each card once', () => {
+  for (const rounds of Object.values(pasurLessons)) {
+    for (const { start } of rounds) {
+      const { hands, stock, table } = start().hand;
+      const all = [...Object.values(hands).flat(), ...stock, ...table];
+      expect(new Set(all).size).toBe(all.length);
+    }
+  }
+});
+
+it('shows only right examples in the rules of Pasur', () => {
+  for (const [, played, table, takes] of exampleTakes) expect(choices(cardNamed(played), cardsNamed(table))).toEqual([cardsNamed(takes)]);
+  for (const [, played, takes] of exampleSurs) expect(choices(cardNamed(played), cardsNamed(takes))).toEqual([cardsNamed(takes)]);
 });

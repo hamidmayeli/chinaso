@@ -1,28 +1,35 @@
-import type { Game, Options } from '../game/engine';
+import { defaultOptions, isKind, type AllOptions, type GameKind, type Games } from '../games/registry';
 import type { Player } from './roster';
 
 /** Raise this when an older saved game can no longer be continued. */
-const VERSION = 1;
+const VERSION = 2;
 const GAME = 'chinaso.host.game';
 const OWNER = 'chinaso.host.owner';
 
 /** The host's whole game, with every hand. It never leaves the host's phone. */
-export type SavedGame = {
+export type SavedGame<K extends GameKind = GameKind> = { [Kind in K]: SavedOf<Kind> }[K];
+type SavedOf<K extends GameKind> = {
   roomId: string;
   peerToken: string; // proves to the PeerJS service that the room code is ours
   players: Player[];
-  options: Options;
-  game: Game | null;
+  kind: K;
+  options: AllOptions; // of the other games too, for when the host changes back
+  game: Games[K]['game'] | null;
   removedTokens: string[];
   savedAt: number;
 };
 
+/** Before there were other games than Chinaso. */
+const fromVersion1 = (saved: { version: number; options: Games['chinaso']['options'] }) =>
+  ({ ...saved, version: VERSION, kind: 'chinaso', options: { ...defaultOptions, chinaso: saved.options } });
+
 export function loadGame(): SavedGame | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(GAME) ?? 'null') as (SavedGame & { version: number }) | null;
-    if (saved?.version !== VERSION || typeof saved.roomId !== 'string' || !Array.isArray(saved.players)) return null;
+    const kept = JSON.parse(localStorage.getItem(GAME) ?? 'null') as { version: number } | null;
+    const saved = (kept?.version === 1 ? fromVersion1(kept as Parameters<typeof fromVersion1>[0]) : kept) as (SavedGame & { version: number }) | null;
+    if (saved?.version !== VERSION || !isKind(saved.kind) || typeof saved.roomId !== 'string' || !Array.isArray(saved.players)) return null;
     if (!saved.players.some(player => player.isHost)) return null;
-    return saved;
+    return { ...saved, options: { ...defaultOptions, ...saved.options } };
   } catch {
     return null; // blocked or damaged
   }

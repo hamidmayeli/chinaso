@@ -1,4 +1,5 @@
-import type { PlayerAction, Seat } from '../game/engine';
+import type { AnyAction } from '../games/registry';
+import type { Seat } from '../games/rules';
 import { parseHostMessage, PROTOCOL, type ActionRefusal, type ClientMessage, type OpenSeat, type RejectReason, type RoomView } from './protocol';
 import { randomId } from './random';
 import type { GuestTransport, NetError, OpenGuest } from './transport';
@@ -24,7 +25,7 @@ export interface GuestSession {
   getSnapshot(): GuestSnapshot;
   /** Connects. Also works again after `close`. */
   start(): void;
-  act(action: PlayerAction): void;
+  act(action: AnyAction): void;
   askSeat(seat: Seat): void;
   retry(): void;
   /** Gives up the seat. */
