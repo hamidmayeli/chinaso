@@ -12,6 +12,7 @@ export const hokmRules: Record<Language, { id: string; title: string; points: st
       'The hakem plays the first card. The game goes anticlockwise.',
     ] },
     { id: 'hokmTricks', title: 'Tricks', points: [
+      'To play a card, pull it to the middle of the table, or tap it and then the button.',
       'Everyone plays one card. If you have the suit that was led, you must play it. If not, you may play any card.',
       'The highest trump takes the trick. Without trumps, it is the highest card of the suit that was led. The ace is the highest, the 2 the lowest.',
       'Whoever takes the trick leads the next one.',
@@ -48,6 +49,7 @@ export const hokmRules: Record<Language, { id: string; title: string; points: st
       'کارت اول را حاکم بازی می‌کند. بازی پادساعت‌گرد می‌چرخد.',
     ] },
     { id: 'hokmTricks', title: 'دست‌ها', points: [
+      'برای بازی کردن یک کارت، آن را به وسط میز بکش، یا رویش بزن و بعد دکمه را بزن.',
       'هر کس یک کارت بازی می‌کند. اگر از خالی که زمین آمده داری، باید همان را بازی کنی. اگر نداری، هر کارتی می‌توانی بازی کنی.',
       'بالاترین حکم دست را می‌برد. اگر حکمی نباشد، بالاترین کارت خالی که زمین آمده می‌برد. آس از همه بالاتر و ۲ از همه پایین‌تر است.',
       'هر کس دست را ببرد، دست بعدی را شروع می‌کند.',

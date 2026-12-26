@@ -13,6 +13,7 @@ import { Panel, SuitWave, TrumpBadge, TrumpChoice, TrumpReveal } from '../tricks
 import StatusLine, { PlayNow } from '../tricks/StatusLine';
 import Ring from '../tricks/Ring';
 import TrickHand from '../tricks/TrickHand';
+import { usePull } from '../tricks/usePull';
 import { useTrickMotion } from '../tricks/useTrickMotion';
 
 const TO_WIN = 7;
@@ -51,6 +52,7 @@ export default function HokmTable({ view, game, act, host, onMenu, practice }: P
     act({ type: 'card', ...at, card: id });
     setSelected([]);
   };
+  const pull = usePull(isPlaying ? play : null, practice !== undefined);
   const tap = (id: CardId) => setSelected(picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id].slice(-most));
 
   const advice = (): string => {
@@ -93,7 +95,7 @@ export default function HokmTable({ view, game, act, host, onMenu, practice }: P
 
       <Bottom>
         {game.cards.length > 0 && cutting === null ? (
-          <TrickHand cards={game.cards} picked={picked} legal={isPlaying ? game.legal : null} fresh={game.picked ? [game.picked.kept] : []} onTap={tap} />
+          <TrickHand cards={game.cards} picked={picked} legal={isPlaying ? game.legal : null} fresh={game.picked ? [game.picked.kept] : []} onTap={tap} pull={pull} />
         ) : <p className="py-4 text-center text-soft">{cutting === null ? t('cardsLater') : '\u00a0'}</p>}
         {host && view.away ? <PlayNow session={host.session} /> : isThrowing ? (
           <button type="button" data-spot="button:throw" className="btn btn-main" disabled={picked.length !== most} onClick={() => {

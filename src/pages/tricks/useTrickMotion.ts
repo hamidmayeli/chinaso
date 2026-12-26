@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { addGhost, copyOf, isStill } from '../../components/flight';
 import { playCardSound, playDealSound, playSweepSound } from '../../components/sounds';
+import { CARD_MOVED } from './usePull';
 import type { Seat } from '../../games/rules';
 
 type Spot = { rect: DOMRect; element: HTMLElement };
@@ -52,9 +53,11 @@ export function useTrickMotion(deal: string, taker: Seat | null, isForAll = true
     const measure = () => { if (root.current && before.current) before.current.spots = findSpots(root.current); };
     window.addEventListener('scroll', measure, true);
     window.addEventListener('resize', measure);
+    window.addEventListener(CARD_MOVED, measure);
     return () => {
       window.removeEventListener('scroll', measure, true);
       window.removeEventListener('resize', measure);
+      window.removeEventListener(CARD_MOVED, measure);
     };
   }, []);
 

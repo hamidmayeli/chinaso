@@ -22,6 +22,7 @@ export const shelemRules: Record<Language, { id: string; title: string; points: 
       'Those cards count for the bidder\'s side, as a trick of their own. Nobody else sees them.',
     ] },
     { id: 'shelemTricks', title: 'Tricks', points: [
+      'To play a card, pull it to the middle of the table, or tap it and then the button.',
       'The highest bidder plays the first card, and the game goes anticlockwise.',
       'If you have the suit that was led, you must play it. If not, you may play any card.',
       'The highest trump takes the trick. Without trumps, it is the highest card of the suit that was led. The ace is the highest, the 2 the lowest.',
@@ -70,6 +71,7 @@ export const shelemRules: Record<Language, { id: string; title: string; points: 
       'آن کارت‌ها برای طرف خودش حساب می‌شود، مثل یک دست جدا. کس دیگری آن‌ها را نمی‌بیند.',
     ] },
     { id: 'shelemTricks', title: 'دست‌ها', points: [
+      'برای بازی کردن یک کارت، آن را به وسط میز بکش، یا رویش بزن و بعد دکمه را بزن.',
       'کارت اول را کسی بازی می‌کند که بیشتر خوانده است. بازی پادساعت‌گرد می‌چرخد.',
       'اگر از خالی که زمین آمده داری، باید همان را بازی کنی. اگر نداری، هر کارتی می‌توانی بازی کنی.',
       'بالاترین حکم دست را می‌برد. اگر حکمی نباشد، بالاترین کارت خالی که زمین آمده می‌برد. آس از همه بالاتر و ۲ از همه پایین‌تر است.',

@@ -11,6 +11,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { nameOf, type PlayProps } from '../game/types';
 import { Reveal } from '../tricks/parts';
 import StatusLine, { PlayNow } from '../tricks/StatusLine';
+import { usePull } from '../tricks/usePull';
 import { useTrickMotion } from '../tricks/useTrickMotion';
 import { useSlides } from './useSlides';
 
@@ -64,6 +65,22 @@ export default function PasurTable({ view, game, act, host, onMenu, practice }: 
     setSelected(null);
   };
   const tapCard = (id: CardId) => setSelected(chosen === id ? null : { card: id, take: [] });
+  /** Plays a card that was let go over the table. If it lies on one that isn't marked, that is marked first, as taking can't be undone. */
+  const drop = (id: CardId, { x, y }: { x: number; y: number }) => {
+    const ways = choices(id, table);
+    const marked = chosen === id ? tapped : [];
+    const open = chosen === id ? left : ways;
+    const under = Number(document.elementsFromPoint?.(x, y).map(element => element.closest<HTMLElement>('[data-slide]')?.dataset.slide).find(Boolean) ?? -1);
+    const isOther = ways.some(way => way.includes(under)) && !open.some(way => way.includes(under));
+    if (open.length > 1 || isOther) {
+      setSelected({ card: id, take: isOther ? [under] : open.some(way => way.includes(under)) ? [...new Set([...marked, under])] : marked });
+      return false;
+    }
+    act({ type: 'card', turn: turn.id, card: id, take: open[0] ?? [] });
+    setSelected(null);
+    return true;
+  };
+  const pull = usePull(isTurn ? drop : null, practice !== undefined);
   const tapTable = (id: CardId) => {
     if (chosen === null || possible.length < 2 || !possible.some(choice => choice.includes(id))) return;
     const next = tapped.includes(id) ? tapped.filter(other => other !== id) : [...tapped, id];
@@ -79,20 +96,22 @@ export default function PasurTable({ view, game, act, host, onMenu, practice }: 
     return left.length > 1 ? t('chooseTake') : t('willTake', { n: take.length });
   };
 
-  const chip = (seat: string) => {
+  const chip = (seat: string, side?: 'left' | 'right') => {
     const player = players.find(({ id }) => id === seat)!;
     const isOnline = view.players.find(({ id }) => id === seat)?.online;
     const isNow = turn.seat === seat && !taking;
     return (
       <li key={seat} data-spot={`seat:${seat}`} aria-current={isNow || undefined}
-        className={`turn-chip min-w-0 max-w-36 flex-1 rounded-xl px-1.5 text-center leading-tight shadow-md ${seat === you ? 'py-0.5' : 'py-1'} ${isNow ? 'turn-glow bg-white text-ink' : 'bg-line text-white'} ${isOnline ? '' : 'opacity-70'}`}>
+        className={`turn-chip rounded-xl text-center leading-tight shadow-md ${side ? `max-h-full px-0.5 py-2 [writing-mode:vertical-rl] ${side === 'left' ? 'rotate-180' : ''}` : `min-w-0 max-w-36 flex-1 px-1.5 ${seat === you ? 'py-0.5' : 'py-1'}`} ${isNow ? 'turn-glow bg-white text-ink' : 'bg-line text-white'} ${isOnline ? '' : 'opacity-70'}`}>
         <span dir="auto" className="block truncate text-sm font-bold">{seat === you ? t('you2') : nameOf(view, seat)}</span>
         {seat !== you && <span dir="auto" className="block truncate text-[12px]">{isOnline ? t('cardCount', { n: player.cards }) : t('offline')}</span>}
       </li>
     );
   };
-  // the game goes anticlockwise, so the next player sits to the right
+  // the game goes anticlockwise, so the next player sits to the right, and a partner across the table
   const others = inOrder({ seats: players.map(({ id }) => id) }, you).slice(1).reverse();
+  const [atLeft, , atRight] = others.length === 3 ? others : [];
+  const across = others.length === 3 ? [others[1]] : others;
   const shown = taking ? [...table, taking.card] : table;
   const decksLeft = hand.deals - hand.deal;
 
@@ -105,32 +124,38 @@ export default function PasurTable({ view, game, act, host, onMenu, practice }: 
         </div>
       )}
       <Sides view={view} game={game} />
-      <div dir="ltr" className="flex min-h-38 flex-1 flex-col short:min-h-30 gap-2 rounded-2xl border-4 border-line/50 bg-deep/70 p-2 short:gap-1 short:p-1 shadow-[inset_0_6px_24px_rgb(0_0_0/0.35)]">
-        <div className="flex shrink-0 items-center justify-center gap-2">
-          <ul className="flex min-w-0 flex-1 justify-center gap-2">{others.map(chip)}</ul>
-          <span data-spot="stock" role="img" aria-label={t('dealsLeft', { n: decksLeft })} className="relative h-10 w-8 shrink-0">
-            {Array.from({ length: decksLeft }, (_, i) => <span key={i} className="card-back absolute inset-0 rounded-md border-2! shadow-none!" style={{ translate: `${i * -1.5}px ${i * -1.5}px` }} />)}
-          </span>
+      <div dir="ltr" className="flex min-h-38 flex-1 short:min-h-30 gap-1.5 rounded-2xl border-4 border-line/50 bg-deep/70 p-2 short:gap-1 short:p-1 shadow-[inset_0_6px_24px_rgb(0_0_0/0.35)]">
+        {atLeft && <ul className="flex min-h-0 shrink-0 items-center">{chip(atLeft, 'left')}</ul>}
+        <div className="flex min-w-0 flex-1 flex-col gap-2 short:gap-1">
+          <div className="flex shrink-0 items-center justify-center gap-2">
+            {atLeft && <span className="w-8 shrink-0" />}
+            <ul className="flex min-w-0 flex-1 justify-center gap-2">{across.map(seat => chip(seat))}</ul>
+            <span data-spot="stock" role="img" aria-label={t('dealsLeft', { n: decksLeft })} className="relative h-10 w-8 shrink-0">
+              {Array.from({ length: decksLeft }, (_, i) => <span key={i} className="card-back absolute inset-0 rounded-md border-2! shadow-none!" style={{ translate: `${i * -1.5}px ${i * -1.5}px` }} />)}
+            </span>
+          </div>
+          <div className="relative min-h-0 flex-1 [container-type:size]">
+            <span aria-hidden="true" data-spot="center" className="absolute top-1/2 left-1/2 size-px" />
+            <ul ref={list} aria-label={t('onTable')} className="relative flex h-full flex-wrap content-center justify-center" style={{ '--w': cardWidth(Math.max(shown.length, 1)) } as CSSProperties}>
+              {shown.map(id => {
+                const isTaken = taking !== null && (taking.card === id || taking.took.includes(id));
+                const isMarked = isTaken || (taking === null && take.includes(id));
+                const canTap = isTurn && possible.length > 1 && possible.some(choice => choice.includes(id));
+                const isDim = taking ? !isTaken : possible.length > 0 && !possible.some(choice => choice.includes(id));
+                return (
+                  <li key={id} data-slide={id} data-by={[taking, game.placed].find(play => play?.card === id)?.seat} className="w-[calc(var(--w)+6px)] p-[3px]">
+                    <button type="button" aria-label={cardName(id)} aria-pressed={isMarked} aria-disabled={!canTap || undefined} onClick={() => tapTable(id)}
+                      className={`lift block w-full rounded-lg ${isMarked && !taking ? '-translate-y-1' : ''}`}>
+                      <PlayCard id={id} spot={`trick:${id}`} className={`w-full transition-[filter] ${taking?.card === id ? 'ring-4 ring-saffron' : isMarked ? 'ring-3 ring-saffron' : canTap ? 'ring-2 ring-fresh' : ''} ${isDim ? 'brightness-60' : ''}`} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <ul className="flex shrink-0 justify-center">{chip(you)}</ul>
         </div>
-        <div className="min-h-0 flex-1 [container-type:size]">
-          <ul ref={list} aria-label={t('onTable')} className="relative flex h-full flex-wrap content-center justify-center" style={{ '--w': cardWidth(Math.max(shown.length, 1)) } as CSSProperties}>
-            {shown.map(id => {
-              const isTaken = taking !== null && (taking.card === id || taking.took.includes(id));
-              const isMarked = isTaken || (taking === null && take.includes(id));
-              const canTap = isTurn && possible.length > 1 && possible.some(choice => choice.includes(id));
-              const isDim = taking ? !isTaken : possible.length > 0 && !possible.some(choice => choice.includes(id));
-              return (
-                <li key={id} data-slide={id} data-by={[taking, game.placed].find(play => play?.card === id)?.seat} className="w-[calc(var(--w)+6px)] p-[3px]">
-                  <button type="button" aria-label={cardName(id)} aria-pressed={isMarked} aria-disabled={!canTap || undefined} onClick={() => tapTable(id)}
-                    className={`lift block w-full rounded-lg ${isMarked && !taking ? '-translate-y-1' : ''}`}>
-                    <PlayCard id={id} spot={`trick:${id}`} className={`w-full transition-[filter] ${taking?.card === id ? 'ring-4 ring-saffron' : isMarked ? 'ring-3 ring-saffron' : canTap ? 'ring-2 ring-fresh' : ''} ${isDim ? 'brightness-60' : ''}`} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        <ul className="flex shrink-0 justify-center">{chip(you)}</ul>
+        {atRight && <ul className="flex min-h-0 shrink-0 items-center">{chip(atRight, 'right')}</ul>}
       </div>
       {surKey && surKey !== knownSur && <Reveal key={surKey}><span className="font-title text-[110px] text-saffron [text-shadow:0_4px_18px_rgb(0_0_0/0.6)]">{t('surShout')}</span></Reveal>}
 
@@ -139,7 +164,7 @@ export default function PasurTable({ view, game, act, host, onMenu, practice }: 
       <Bottom>
         <div dir="ltr" className="flex h-[92px] shrink-0 items-end justify-center gap-2.5 short:h-[82px]">
           {game.cards.map(id => (
-            <button key={id} type="button" aria-label={cardName(id)} aria-pressed={chosen === id} onClick={() => tapCard(id)} className={`lift rounded-lg ${chosen === id ? '-translate-y-2' : ''}`}>
+            <button key={id} type="button" aria-label={cardName(id)} aria-pressed={chosen === id} onClick={() => tapCard(id)} {...pull(id)} className={`lift rounded-lg ${chosen === id ? '-translate-y-2' : ''}`}>
               <PlayCard id={id} spot={`card:${id}`} className={`w-[60px] short:w-[53px] ${chosen === id ? 'ring-3 ring-saffron' : ''}`} />
             </button>
           ))}

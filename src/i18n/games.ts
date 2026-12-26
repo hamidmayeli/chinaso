@@ -102,7 +102,7 @@ export const gamesEn = {
   takenColumn: 'Taken',
   bidWas: 'The bid: {bid}',
 
-  pickToPlay: 'Your turn. Pick a card.',
+  pickToPlay: 'Your turn. Pick a card, or pull it to the table.',
   takesNothing: 'This card takes nothing, so it stays on the table.',
   willTake: 'This takes {n} {n|card|cards} from the table.',
   chooseTake: 'Which ones? Tap the cards you want.',
@@ -235,7 +235,7 @@ export const gamesFa: typeof gamesEn = {
   takenColumn: 'گرفته',
   bidWas: 'خوانده: {bid}',
 
-  pickToPlay: 'نوبت توست. یک کارت انتخاب کن.',
+  pickToPlay: 'نوبت توست. یک کارت انتخاب کن، یا بکشش روی میز.',
   takesNothing: 'این کارت چیزی جمع نمی‌کند، پس روی زمین می‌ماند.',
   willTake: 'با این کارت {n} کارت از زمین جمع می‌کنی.',
   chooseTake: 'کدام‌ها را جمع می‌کنی؟ رویشان بزن.',

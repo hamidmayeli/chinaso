@@ -15,6 +15,7 @@ import { Panel, Reveal, SuitWave, TrumpBadge, TrumpChoice, TrumpReveal } from '.
 import Ring from '../tricks/Ring';
 import StatusLine, { PlayNow } from '../tricks/StatusLine';
 import TrickHand from '../tricks/TrickHand';
+import { usePull } from '../tricks/usePull';
 import { useTrickMotion } from '../tricks/useTrickMotion';
 
 const STEP = 5;
@@ -64,6 +65,7 @@ export default function ShelemTable({ view, game, act, host, onMenu, practice }:
     act({ type: 'card', ...at, card: id });
     setSelected([]);
   };
+  const pull = usePull(isPlaying ? play : null, practice !== undefined);
   const tap = (id: CardId) => setSelected(picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id].slice(-most));
   const amount = game.lowest === null ? 0 : Math.max(game.lowest, Math.min(wanted.deal === deal ? wanted.bid : 0, game.highest));
 
@@ -101,7 +103,7 @@ export default function ShelemTable({ view, game, act, host, onMenu, practice }:
         {practice && trump && <TrumpBadge suit={trump} />}
       </div>
       {game.grounds.length > 0 ? (
-        <Duel you={you} game={game} turn={winner === null ? turn.place : null} picked={picked} legal={isPlaying ? game.legal : null} onTap={tap}
+        <Duel you={you} game={game} turn={winner === null ? turn.place : null} picked={picked} legal={isPlaying ? game.legal : null} onTap={tap} pull={pull}
           nameOf={placeName} note={noteOf} isDim={isDim}>{center}</Duel>
       ) : (
         <Ring you={you} seats={places.map(place => place.id)} trick={trick} winner={winner} turn={winner === null ? turn.place : null}
@@ -120,7 +122,7 @@ export default function ShelemTable({ view, game, act, host, onMenu, practice }:
       </div>
 
       <Bottom>
-        <TrickHand cards={game.cards} picked={picked} legal={isPlaying ? game.legal : null} fresh={game.middle} onTap={tap} />
+        <TrickHand cards={game.cards} picked={picked} legal={isPlaying ? game.legal : null} fresh={game.middle} onTap={tap} pull={pull} />
         {isBidding && (
           <div className="flex gap-2">
             <button type="button" data-spot="button:pass" className="btn btn-quiet flex-1" onClick={() => act({ type: 'bid', ...at, bid: 'pass' })}>{t('pass')}</button>

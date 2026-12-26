@@ -12,6 +12,7 @@ export const pasurRules: Record<Language, { id: string; title: string; points: s
       'The game goes anticlockwise. The app picks who begins, and in the next hand it is the turn of the next player.',
     ] },
     { id: 'pasurTake', title: 'Taking cards', points: [
+      'To play a card, pull it to the middle of the table, or tap it and then the button.',
       'Play one card. An ace to a 10 takes one or more cards that make 11 together with it. The ace counts as 1.',
       'A king takes one king, and a queen takes one queen.',
       'A jack takes everything on the table but kings and queens.',
@@ -50,6 +51,7 @@ export const pasurRules: Record<Language, { id: string; title: string; points: s
       'بازی پادساعت‌گرد می‌چرخد. برنامه انتخاب می‌کند چه کسی شروع کند، و دور بعد نوبت نفر بعدی است.',
     ] },
     { id: 'pasurTake', title: 'جمع کردن کارت', points: [
+      'برای بازی کردن یک کارت، آن را به وسط میز بکش، یا رویش بزن و بعد دکمه را بزن.',
       'یک کارت بازی کن. آس تا ۱۰ یک یا چند کارت را جمع می‌کند که با آن ۱۱ شوند. آس ۱ حساب می‌شود.',
       'شاه یک شاه را جمع می‌کند و بی‌بی یک بی‌بی را.',
       'سرباز همهٔ کارت‌های زمین را جمع می‌کند، به جز شاه و بی‌بی.',

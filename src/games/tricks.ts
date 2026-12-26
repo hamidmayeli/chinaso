@@ -31,11 +31,23 @@ export function bestPlay(trick: Play[], trump: Suit | null): Play {
   return trick.reduce((best, play) => (value(play) > value(best) ? play : best));
 }
 
-/** By suit in turns of colour, strongest first, trumps in front. */
+const isRedSuit = (suit: Suit) => suit === 'hearts' || suit === 'diamonds';
+
+/** Trumps in front, then the other suits, strongest card first. Suits of one colour are only next to each other if it can't be helped. */
 export function sortTrickCards(cards: CardId[], trump: Suit | null): CardId[] {
-  const order: Suit[] = ['spades', 'hearts', 'clubs', 'diamonds'];
-  const at = (card: CardId) => (suitOf(card) === trump ? -1 : order.indexOf(suitOf(card)));
-  return [...cards].sort((a, b) => at(a) - at(b) || strengthOf(b) - strengthOf(a));
+  let left = SUITS.filter(suit => cards.some(card => suitOf(card) === suit));
+  const order: Suit[] = [];
+  while (left.length > 0) {
+    const last = order.at(-1);
+    const sameColour = (suit: Suit) => left.filter(other => isRedSuit(other) === isRedSuit(suit)).length;
+    // of three suits, the odd one goes in the middle; of two, the one that came after the trumps stays in front
+    const rank = (suit: Suit) => sameColour(suit) * 2 + Number(trump !== null && isRedSuit(suit) !== isRedSuit(trump));
+    const next = last ? left.find(suit => isRedSuit(suit) !== isRedSuit(last)) ?? left[0]
+      : left.find(suit => suit === trump) ?? left.toSorted((a, b) => rank(b) - rank(a))[0];
+    order.push(next);
+    left = left.filter(suit => suit !== next);
+  }
+  return cards.toSorted((a, b) => order.indexOf(suitOf(a)) - order.indexOf(suitOf(b)) || strengthOf(b) - strengthOf(a));
 }
 
 /** The suit with the most and best cards. */
