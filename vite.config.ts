@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: 'Chinaso',
         short_name: 'Chinaso',
-        description: 'The card game Chinaso, with everyone on their own phone.',
+        description: 'Play Chinaso, Hokm, Shelem and Pasur with friends, everyone on their own phone, or alone against bots. No account needed.',
         id: '/',
         start_url: '/',
         scope: '/',

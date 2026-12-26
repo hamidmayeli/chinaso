@@ -59,6 +59,8 @@ It is a static site, served from the root of its domain.
 - Build command: `pnpm build`
 - Output directory: `dist`
 - Node.js version: from `.node-version`
-- Custom domain: `chinaso.mayeli.uk`
+- Custom domain: `cards.mayeli.uk`
 
 Players get a new version from a button on the home page, never in the middle of a game.
+
+The picture and text that apps show for a shared link are `public/preview.png` and the `og:` tags in `index.html`. The address of the picture is written out in full there, so change it if the domain changes.
