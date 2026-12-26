@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RULES, type GameKind } from '../games/registry';
 import { createFakeNetwork, settle } from '../test/fakeNetwork';
-import { BOT_PAUSE, createHostSession, SKIP_AFTER, type HostSession } from './hostSession';
+import { BOT_PAUSE, createHostSession, SKIP_AFTER, UNDO_PAUSE, type HostSession } from './hostSession';
 import { PROTOCOL, type RoomView } from './protocol';
 import { loadGame } from './savedGame';
 
@@ -204,6 +204,107 @@ describe('bots in a room', () => {
     host.act({ type: 'ready', hand: 1 });
     expect(chinasoGame().hand.number).toBe(2);
   }, 20_000);
+});
+
+describe('taking back a discard among bots', () => {
+  /** Plays until this person has just discarded. */
+  const discardOnce = (host: HostSession, view: () => RoomView) => {
+    const chinasoGame = () => (view() as RoomView<'chinaso'>).game!;
+    for (let i = 0; i < 100; i++) {
+      const { offer, turn, cards } = chinasoGame();
+      if (offer?.canClaim && offer.answer === null) host.act({ type: 'claim', offer: offer.id, want: false });
+      else if (turn.seat === view().you) {
+        const at = { turn: turn.id, step: turn.step };
+        if (!turn.hasDrawn) host.act({ type: 'draw', ...at, from: 'deck' });
+        else if (!offer) {
+          host.act({ type: 'discard', ...at, card: cards[0] });
+          return cards;
+        }
+      }
+      vi.advanceTimersByTime(300);
+    }
+    throw new Error('never came to a discard');
+  };
+  const askUndo = (host: HostSession, view: () => RoomView) => host.act({ type: 'askUndo', undo: (view() as RoomView<'chinaso'>).game!.undo!.id });
+
+  it('always works, and there is time for it', () => {
+    const { host, view } = solo('chinaso', 'Zal', 'Bijan', 'Rostam');
+    host.startGame();
+    const cards = discardOnce(host, view);
+    vi.advanceTimersByTime(BOT_PAUSE.min + UNDO_PAUSE - 100);
+    askUndo(host, view);
+    vi.advanceTimersByTime(BOT_PAUSE.max);
+    const { game } = view() as RoomView<'chinaso'>;
+    expect(game!.cards).toEqual(cards);
+    expect(game).toMatchObject({ undo: null, turn: { seat: view().you, hasDrawn: true } });
+  });
+
+  it('does not make the host decide again about someone who is away', async () => {
+    const { host, view } = await room('chinaso');
+    const [ali, mina] = [joinAs('Ali'), joinAs('Mina')];
+    host.startGame();
+    const at = (seat: string) => ({ [view().you]: host, [viewOf(ali).you]: ali, [viewOf(mina).you]: mina })[seat];
+    const move = (seat: string, action: object) => {
+      const who = at(seat);
+      if (who === host) host.act(action as never);
+      else (who as Phone).send(action);
+    };
+    const gameFor = (seat: string) => ([view(), viewOf(ali), viewOf(mina)].find(v => v.you === seat) as RoomView<'chinaso'>).game!;
+    // until Ali has discarded, and Mina is next
+    for (let i = 0; turnOf(view()) !== viewOf(mina).you || !gameFor(viewOf(ali).you).undo; i++) {
+      if (i > 60) throw new Error('never came to it');
+      const seat = turnOf(view());
+      const { turn, offer } = gameFor(seat);
+      const now = { turn: turn.id, step: turn.step };
+      if (!turn.hasDrawn) move(seat, { type: 'draw', ...now, from: 'deck' });
+      else if (offer) view().players.filter(({ id }) => gameFor(id).offer?.canClaim).forEach(({ id }) => move(id, { type: 'claim', offer: offer.id, want: false }));
+      else move(seat, { type: 'discard', ...now, card: gameFor(seat).cards[0] });
+    }
+    mina.drop();
+    host.keepWaiting();
+    vi.advanceTimersByTime(6_000);
+    const { undo, turn } = gameFor(viewOf(ali).you);
+    ali.send({ type: 'askUndo', undo: undo!.id });
+    expect(view().away).toBeNull();
+    host.act({ type: 'answerUndo', undo: undo!.id, agree: false });
+    expect(view().away).toMatchObject({ skipInMs: null });
+    vi.advanceTimersByTime(SKIP_AFTER * 2);
+    expect((view() as RoomView<'chinaso'>).game!.turn.id).toBe(turn.id);
+  });
+
+  it('is over once the bot after you has drawn', () => {
+    const { host, view } = solo('chinaso', 'Zal', 'Bijan', 'Rostam');
+    host.startGame();
+    discardOnce(host, view);
+    vi.advanceTimersByTime(BOT_PAUSE.max + UNDO_PAUSE);
+    expect((view() as RoomView<'chinaso'>).game!.undo).toBeNull();
+  });
+
+  it('needs the people too, who see nothing of it before it is asked', async () => {
+    const { host, view } = await room('chinaso');
+    const ali = joinAs('Ali');
+    ['Zal', 'Bijan'].forEach(host.addBot);
+    host.movePlayer(view().players[1].id, 1);
+    host.movePlayer(view().players[2].id, 1); // Ali comes last, so there is time
+    host.setOptions({ chinaso: { express: false, claimSeconds: 5 } });
+    host.startGame();
+    const guest = () => (viewOf(ali) as RoomView<'chinaso'>).game!;
+    const playGuest = setInterval(() => {
+      const { offer, turn, cards } = guest();
+      if (offer?.canClaim && offer.answer === null) ali.send({ type: 'claim', offer: offer.id, want: false });
+      else if (turn.seat === viewOf(ali).you) ali.send(turn.hasDrawn ? { type: 'discard', turn: turn.id, step: turn.step, card: cards[0] } : { type: 'draw', turn: turn.id, step: turn.step, from: 'deck' });
+    }, 200);
+    const cards = discardOnce(host, view);
+    clearInterval(playGuest);
+    expect(guest().undo).toBeNull();
+    askUndo(host, view);
+    vi.advanceTimersByTime(BOT_PAUSE.max);
+    expect(guest().undo).toMatchObject({ seat: view().you, waitingFor: [viewOf(ali).you] });
+    expect(view().away).toBeNull();
+    ali.send({ type: 'answerUndo', undo: guest().undo!.id, agree: true });
+    expect((view() as RoomView<'chinaso'>).game!.cards).toEqual(cards);
+    expect(JSON.stringify(ali.received)).not.toContain('"before"');
+  });
 });
 
 describe('alone with bots', () => {

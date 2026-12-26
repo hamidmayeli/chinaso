@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { playYourTurn } from '../../components/sounds';
 import { CardFace } from '../../components/Card';
 import { HandExample } from '../../components/Examples';
@@ -16,7 +16,7 @@ import { eventText } from './events';
 import { Hand, Tray } from './Hand';
 import Piles from './Piles';
 import Players from './Players';
-import { EndDialog, LayDownDialog, type EndOption } from './PlayDialogs';
+import { EndDialog, LayDownDialog, UndoDialog, type EndOption } from './PlayDialogs';
 import TableSets from './TableSets';
 import { nameOf, type PlayProps } from './types';
 import { useCardMotion } from './useCardMotion';
@@ -30,8 +30,8 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
   practice?: (picked: CardId[], groups: CardId[][]) => void;
 }) {
   const language = useLanguage();
-  const { t, list } = language;
-  const { turn, offer, hand } = game;
+  const { t, list, card } = language;
+  const { turn, offer, hand, undo } = game;
   const [layout, setLayout] = useLayout(view.you, game.cards, hand.number, !practice);
   const [selected, setSelected] = useState<CardId[]>([]);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -40,9 +40,11 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
   const [changing, setChanging] = useState<number | null>(null);
   const [showsExample, setShowsExample] = useState(false);
 
-  const myTurn = turn.seat === view.you && !view.paused;
+  const isAsking = undo !== null && undo.remainingMs !== null; // everyone waits
+  const myTurn = turn.seat === view.you && !view.paused && !isAsking;
   const canDraw = myTurn && !turn.hasDrawn;
   const canPlay = myTurn && turn.hasDrawn;
+  const isCalled = canDraw && game.events.at(-1)?.type !== 'putBack'; // they know that it is their turn
   const isDown = game.players.some(player => player.id === view.you && player.down);
   const loose = looseCards(layout);
   const picked = selected.filter(id => loose.includes(id));
@@ -51,7 +53,7 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
   // nobody goes out while others may still get a card
   const mustWait = offer !== null && (isDown ? loose.length === 0 || game.cards.length === 1 : loose.length === 0 && hasRequiredSets(hand.number, melds));
   const canLay = canPlay && !mustWait && melds.length > 0 && (isDown || hasRequiredSets(hand.number, melds));
-  const claiming = offer?.canClaim && !view.paused;
+  const claiming = offer?.canClaim && !view.paused && !isAsking;
   const claimOpen = claiming && (offer.answer === null || changing === offer.id);
   const at = { turn: turn.id, step: turn.step };
   const { number } = hand;
@@ -60,8 +62,8 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
 
   useEffect(() => practice?.(picked, layout.groups.map(group => group.cards)));
   useEffect(() => {
-    if (canDraw) playYourTurn();
-  }, [canDraw, turn.id]);
+    if (isCalled) playYourTurn();
+  }, [isCalled, turn.id]);
 
   /** Asks which end only when there is a choice. */
   const withEnd = (options: EndOption[], pick: (end: End) => void, moment: string | null = null) => {
@@ -104,6 +106,7 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
   const missing = missingSets(hand.number, melds);
   const need = handNeed(t, hand);
   const lastEvent = game.events.at(-1);
+  const takeBack = !practice && undo && <button type="button" className="btn btn-quiet min-h-11" onClick={() => act({ type: 'askUndo', undo: undo.id })}>{t('takeBack')}</button>;
 
   const advice = (): TextKey => {
     if (canDraw) return game.canDrawFromDeck ? 'yourTurnDraw' : 'mustTake';
@@ -124,7 +127,7 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
     <Screen fixed ref={root}>
       {/* what useCardMotion shows; everybody saw these cards */}
       <div hidden>{game.events.map(event => 'card' in event && <CardFace key={event.id} id={event.card} spot={`face:${event.card}`} className="w-full" />)}</div>
-      {canDraw && <div key={turn.id} aria-hidden="true" className="turn-banner"><span>{t('yourTurn')}</span></div>}
+      {isCalled && <div key={turn.id} aria-hidden="true" className="turn-banner"><span>{t('yourTurn')}</span></div>}
       <Header title={t('handTitle', { n: number })} onMenu={onMenu}>{isDown ? t('youAreDown') : (
         <button type="button" aria-haspopup="dialog" onClick={() => setShowsExample(true)} className="relative flex after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] items-center gap-1.5 text-start underline decoration-line decoration-2 underline-offset-4">
           {need}<Icon path="M9.500 9a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17v.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20" className="size-4.5 shrink-0" />
@@ -136,8 +139,15 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
       <div role="status" className="shrink-0 leading-snug">
         {lastEvent && <p className={`truncate text-sm text-soft ${claimOpen ? 'short:hidden' : ''}`}>{eventText(language, lastEvent, nameOf(view, lastEvent.seat))}</p>}
         {view.paused ? <Paused names={list(view.players.filter(p => !p.online && !game.players.some(g => g.id === p.id && g.gone)).map(p => p.name))} onContinue={host?.session.continueGame} />
-          : view.away ? <Away view={view} onSkip={host?.session.skipNow} />
-            : <p className="font-semibold">{myTurn ? game.cards.length > 0 && t(advice(), { need: handNeed(t, missing) ?? '' }) : t('playing', { name: nameOf(view, turn.seat) })}</p>}
+          : view.away ? <Away view={view} onSkip={host?.session.skipNow}>{takeBack}</Away>
+            : isAsking ? <p className="font-semibold">{t('undoWaiting', { name: nameOf(view, undo.seat), card: card(undo.card), names: list(undo.waitingFor.map(id => nameOf(view, id))) })}</p>
+              : (
+                <div className="flex items-center gap-3">
+                  <p className="min-w-0 flex-1 font-semibold">{myTurn ? game.cards.length > 0 && t(advice(), { need: handNeed(t, missing) ?? '' }) : t('playing', { name: nameOf(view, turn.seat) })}</p>
+                  {!practice && canPlay && turn.canPutBack && <button type="button" className="btn btn-quiet min-h-11" onClick={() => act({ type: 'putBack', ...at })}>{t('putBack')}</button>}
+                  {takeBack}
+                </div>
+              )}
       </div>
 
       {claiming ? (
@@ -166,6 +176,9 @@ export default function Table({ view, game, act, host, onMenu, practice }: PlayP
         </div>
       </Bottom>
 
+      {isAsking && !view.paused && undo.waitingFor.includes(view.you) && (
+        <UndoDialog key={undo.id} view={view} undo={undo} onAnswer={agree => act({ type: 'answerUndo', undo: undo.id, agree })} />
+      )}
       {showsExample && (
         <Dialog title={t('exampleTitle', { need })} onClose={() => setShowsExample(false)}>
           <div className="self-start rounded-xl bg-deep p-3"><HandExample hand={hand} width={34} /></div>
@@ -194,7 +207,7 @@ function Paused({ names, onContinue }: { names: string; onContinue?: () => void 
   );
 }
 
-function Away({ view, onSkip }: { view: PlayProps['view']; onSkip?: () => void }) {
+function Away({ view, onSkip, children }: { view: PlayProps['view']; onSkip?: () => void; children: ReactNode }) {
   const { t } = useLanguage();
   const seconds = useSecondsLeft(view.at, view.away!.skipInMs);
   const name = nameOf(view, view.away!.seat);
@@ -202,6 +215,7 @@ function Away({ view, onSkip }: { view: PlayProps['view']; onSkip?: () => void }
     <div className="flex items-center gap-3">
       <p className="flex-1 font-semibold">{seconds === null ? t('playingAway', { name }) : t('skipIn', { name, n: seconds })}</p>
       {onSkip && <button type="button" className="btn btn-quiet min-h-11" onClick={onSkip}>{t('skipNow')}</button>}
+      {children}
     </div>
   );
 }

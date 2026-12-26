@@ -12,7 +12,7 @@ export const pasurRules: Record<Language, { id: string; title: string; points: s
       'The game goes anticlockwise. The app picks who begins, and in the next hand it is the turn of the next player.',
     ] },
     { id: 'pasurTake', title: 'Taking cards', points: [
-      'Play one card. An ace to a 10 takes one, two or three cards that make 11 together with it. The ace counts as 1.',
+      'Play one card. An ace to a 10 takes one or more cards that make 11 together with it. The ace counts as 1.',
       'A king takes one king, and a queen takes one queen.',
       'A jack takes everything on the table but kings and queens.',
       'If your card can take something, it must. If there is more than one way, you choose. If it takes nothing, it stays on the table.',
@@ -50,7 +50,7 @@ export const pasurRules: Record<Language, { id: string; title: string; points: s
       'بازی پادساعت‌گرد می‌چرخد. برنامه انتخاب می‌کند چه کسی شروع کند، و دور بعد نوبت نفر بعدی است.',
     ] },
     { id: 'pasurTake', title: 'جمع کردن کارت', points: [
-      'یک کارت بازی کن. آس تا ۱۰ یک، دو یا سه کارت را جمع می‌کند که با آن ۱۱ شوند. آس ۱ حساب می‌شود.',
+      'یک کارت بازی کن. آس تا ۱۰ یک یا چند کارت را جمع می‌کند که با آن ۱۱ شوند. آس ۱ حساب می‌شود.',
       'شاه یک شاه را جمع می‌کند و بی‌بی یک بی‌بی را.',
       'سرباز همهٔ کارت‌های زمین را جمع می‌کند، به جز شاه و بی‌بی.',
       'اگر کارتت بتواند جمع کند، باید جمع کند. اگر چند راه باشد، انتخاب با توست. اگر چیزی جمع نکند، روی زمین می‌ماند.',

@@ -51,7 +51,7 @@ illustrated rules and short lessons. Chinaso and saved Chinaso games keep workin
 ## Pasur (playpasur.com; 3 and 4 players from pagat.com)
 
 From the user's Persian Wikipedia page (چهاربرگ), which goes before the lines below:
-- A number takes at most three cards. Only a jack takes more.
+- A number takes as many cards as it needs to make 11.
 - A "sur with a jack" is 10 points. It is read as a jack that takes a lone jack, and counts as two surs, also for cancelling. Any other sweep with a jack is still no sur.
 - The long game goes to 104, not 101.
 - Left out, as they contradict playing up to a target: "the lowest wins" and "minus 100". The open variant is left out too.

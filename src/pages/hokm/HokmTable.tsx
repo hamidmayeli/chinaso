@@ -51,11 +51,7 @@ export default function HokmTable({ view, game, act, host, onMenu, practice }: P
     act({ type: 'card', ...at, card: id });
     setSelected([]);
   };
-  const tap = (id: CardId) => {
-    // the second tap plays it
-    if (canPlay && picked[0] === id) return play(id);
-    setSelected(picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id].slice(-most));
-  };
+  const tap = (id: CardId) => setSelected(picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id].slice(-most));
 
   const advice = (): string => {
     if (cutting !== null) return t('cutting');

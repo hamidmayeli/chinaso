@@ -3,7 +3,7 @@ import type { TextKey } from '../../i18n/en';
 import type { useLanguage } from '../../i18n/useLanguage';
 
 const keys: Record<GameEvent['type'], TextKey> = {
-  dealt: 'evDealt', cutJoker: 'evCutJoker', drew: 'evDrew', took: 'evTook', claimed: 'evClaimed', discarded: 'evDiscarded',
+  dealt: 'evDealt', cutJoker: 'evCutJoker', drew: 'evDrew', took: 'evTook', claimed: 'evClaimed', discarded: 'evDiscarded', putBack: 'evPutBack', tookBack: 'evTookBack', keptDiscard: 'evKeptDiscard',
   laidDown: 'evLaidDown', added: 'evAdded', swapped: 'evSwapped', reshuffled: 'evReshuffled', skipped: 'evSkipped', left: 'evLeft',
 };
 

@@ -23,6 +23,8 @@ export const rules: Record<Language, RulesSection[]> = {
       'If you have all the sets of the hand, you can lay them down together. After that, you can add cards to any set on the table, also on later turns.',
       'You can also lay down more sets than the hand requires, at the same time or on a later turn.',
       'End your turn with a discard. You can\'t discard a card that you took from the discards in the same turn, unless it is your last one.',
+      'You can put a discard that you just took back, as long as you do nothing else first.',
+      'You can ask to take back your own discard until the next player draws, if everyone agrees. Bots always agree.',
     ] },
     { id: 'discards', title: 'Taking a discard outside your turn', points: [
       'If the current player draws from the deck, others may have the discard. The nearest player clockwise from the current one goes first.',
@@ -63,6 +65,8 @@ export const rules: Record<Language, RulesSection[]> = {
       'اگر همهٔ گروه‌های لازم را داری، می‌توانی آن‌ها را با هم بچینی. بعد از آن می‌توانی به هر گروهی روی میز کارت اضافه کنی، در نوبت‌های بعد هم همین‌طور.',
       'بیشتر از گروه‌های لازم هم می‌توانی بچینی، همان موقع یا در نوبت‌های بعد.',
       'نوبتت را با انداختن یک کارت تمام کن. کارتی را که همین حالا از زمین برداشته‌ای در همین نوبت نمی‌توانی بیندازی، مگر اینکه آخرین کارتت باشد.',
+      'کارتی را که همین حالا از زمین برداشته‌ای می‌توانی برگردانی، به شرطی که هنوز کار دیگری نکرده باشی.',
+      'تا وقتی نفر بعدی کارت برنداشته، می‌توانی بخواهی کارتی را که انداخته‌ای پس بگیری، اگر همه موافق باشند. ربات‌ها همیشه موافق‌اند.',
     ] },
     { id: 'discards', title: 'برداشتن کارت زمین خارج از نوبت', points: [
       'اگر بازیکنی که نوبتش است از دسته بردارد، بقیه می‌توانند کارت زمین را بخواهند. نزدیک‌ترین بازیکن بعد از او، به ترتیب ساعت‌گرد، اولویت دارد.',

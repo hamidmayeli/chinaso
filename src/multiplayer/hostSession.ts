@@ -73,6 +73,9 @@ const BAD_MESSAGES_ALLOWED = 20;
 const CODES_TO_TRY = 5;
 /** A bot takes a moment, so that everyone can follow what happens. */
 export const BOT_PAUSE = { min: 900, max: 1_500 };
+/** Longer while a person could still undo their move, or a bot would be too quick for them. */
+export const UNDO_PAUSE = 2_000;
+const ANSWERS = ['claim', 'ready', 'answerUndo'];
 
 /** What a room is to someone who plays alone. */
 const nobody: HostTransport = { send() {}, close() {}, destroy() {} };
@@ -160,7 +163,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
     options: options[kind],
     game: game && rules.viewFor(game, you, now),
     paused,
-    away: game && away && {
+    away: game && away && rules.turn(game) && {
       seat: away.seat,
       skipInMs: away.skipAt === null ? null : Math.max(0, away.skipAt - now),
       missed: game.missed[away.seat] ?? 0,
@@ -203,6 +206,10 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   /** Follows whether the current player is offline, and since when. */
   function watchAway() {
     const turn = game && rules.turn(game);
+    if (game?.phase === 'playing' && !turn && !paused) {
+      if (away) away.skipAt = null; // the same turn may go on in a moment, and the host may have chosen to wait
+      return;
+    }
     if (!turn || paused || isOnline(turn.seat)) {
       away = null;
       return;
@@ -229,9 +236,11 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   function scheduleBots() {
     clearTimeout(botTimer);
     if (ended || paused || !game || game.phase === 'over' || !inGame().some(player => player.isBot)) return;
+    const undoable = rules.undoable?.(game);
+    const extra = players.some(player => player.id === undoable && !player.isBot) ? UNDO_PAUSE : 0;
     botTimer = setTimeout(() => {
       if (!hasSlept()) playBots();
-    }, BOT_PAUSE.min + Math.random() * (BOT_PAUSE.max - BOT_PAUSE.min));
+    }, extra + BOT_PAUSE.min + Math.random() * (BOT_PAUSE.max - BOT_PAUSE.min));
   }
 
   /** All bots answer a question to everyone at once. Otherwise there is one move at a time. */
@@ -250,7 +259,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
       const turn = rules.turn(game);
       // should never happen, but a bot must not hold up the game
       if (isStuck && turn?.seat === id) return run({ type: 'skip', turn: turn.id });
-      if (action && action.type !== 'claim' && action.type !== 'ready') return;
+      if (action && !ANSWERS.includes(action.type)) return;
     }
   }
 

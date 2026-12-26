@@ -1,10 +1,12 @@
 import { CardFace, MeldCards } from '../../components/Card';
 import { Dialog } from '../../components/ui';
+import { useSecondsLeft } from '../../components/useSecondsLeft';
 import { useMeldName } from '../../components/useMeldName';
 import { cardOf, isJoker, type CardId } from '../../game/cards';
 import { groupMeld, type Group } from '../../game/layout';
 import type { End, Meld } from '../../game/sets';
 import { useLanguage } from '../../i18n/useLanguage';
+import { nameOf, type PlayProps } from './types';
 
 export type EndOption = { end: End; meld: Meld };
 
@@ -49,6 +51,25 @@ function LongMeld({ meld, end }: { meld: Meld; end: End }) {
       {cards.map(id => <CardFace key={id} id={id} standsFor={cardOf(id).joker ? rankIn(meld, id) : null} className="w-7" />)}
       {end === 'low' && '…'}
     </span>
+  );
+}
+
+/** Someone wants their discard back, which needs everyone's agreement. */
+export function UndoDialog({ view, undo, onAnswer }: { view: PlayProps['view']; undo: NonNullable<PlayProps['game']['undo']>; onAnswer: (agree: boolean) => void }) {
+  const { t, num, card } = useLanguage();
+  const seconds = useSecondsLeft(view.at, undo.remainingMs);
+  return (
+    <Dialog title={t('undoTitle', { card: card(undo.card) })} onClose={() => onAnswer(false)}>
+      <div className="flex items-center gap-3.5">
+        <CardFace id={undo.card} className="w-[52px] shrink-0 ring-1 ring-[#9fb4b7]" />
+        <p className="min-w-0 flex-1">{t('undoText', { name: nameOf(view, undo.seat) })}</p>
+        {seconds !== null && <span className="font-title text-[44px] leading-none text-pip">{num(seconds)}</span>}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" className="btn btn-light flex-1" onClick={() => onAnswer(false)}>{t('refuse')}</button>
+        <button type="button" className="btn btn-main flex-1" onClick={() => onAnswer(true)}>{t('agree')}</button>
+      </div>
+    </Dialog>
   );
 }
 

@@ -61,7 +61,6 @@ const TEN_OF_DIAMONDS = 48;
 const TWO_OF_CLUBS = 27;
 const TO_MAKE = 11;
 const SUR = 5;
-const MOST = 3; // cards that a number can take at once
 const dealsFor = (players: number) => 48 / EACH / players;
 
 /** Every choice of cards that a card can take. If there is any, one must be taken. */
@@ -76,7 +75,7 @@ export function choices(card: CardId, table: CardId[]): CardId[][] {
   const found: CardId[][] = [];
   const search = (from: number, left: number, taken: CardId[]) => {
     if (left === 0) found.push(taken);
-    for (let i = from; left > 0 && taken.length < MOST && i < numbers.length; i++) {
+    for (let i = from; left > 0 && i < numbers.length; i++) {
       if (rankOf(numbers[i]) <= left) search(i + 1, left - rankOf(numbers[i]), [...taken, numbers[i]]);
     }
   };

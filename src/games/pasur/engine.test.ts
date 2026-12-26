@@ -65,8 +65,8 @@ describe('what a card takes', () => {
     expect(names('AS 2H 4D 5C KH', '5S')).toEqual(sets('AS 5C', '2H 4D'));
     expect(names('AS AH 9C', '10D')).toEqual(sets('AS', 'AH'));
     expect(names('2H 3H', '7C')).toEqual([]);
-    expect(names('AS AH 2D 3C 4S', 'AC')).toEqual([]); // four cards would be too many
-    expect(names('AS AH 2D 3C 4S 6H', 'AC')).toEqual(sets('AS 3C 6H', 'AH 3C 6H', '4S 6H'));
+    expect(names('AS AH 2D 3C 4S', 'AC')).toEqual(sets('AS 2D 3C 4S', 'AH 2D 3C 4S')); // as many as it needs
+    expect(names('AS AH AD 2D 2C 3C', 'AC')).toEqual(sets('AS AH AD 2D 2C 3C'));
     expect(names('10C', 'AS')).toEqual(sets('10C'));
   });
   it('is one king for a king, and one queen for a queen', () => {

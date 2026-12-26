@@ -1,6 +1,6 @@
 import type { CardId } from './cards';
 import { HANDS, schedule } from './hands';
-import { canDrawFromDeck, canTakeDiscard, mayClaim, mustKeep, totals, winners, type Game, type GameEvent, type Result, type Seat, type TableSet } from './engine';
+import { activeSeats, canDrawFromDeck, canTakeDiscard, mayClaim, mustKeep, totals, winners, type Game, type GameEvent, type Result, type Seat, type TableSet } from './engine';
 
 /** Everything one player may know about the game. This is all that ever leaves the host's phone. */
 export type GameView = {
@@ -13,8 +13,10 @@ export type GameView = {
   canDrawFromDeck: boolean;
   topDiscard: CardId | null;
   canTakeDiscard: boolean; // for the current player
-  turn: { id: number; step: number; seat: Seat; hasDrawn: boolean; keep: CardId | null };
+  turn: { id: number; step: number; seat: Seat; hasDrawn: boolean; keep: CardId | null; canPutBack: boolean };
   offer: { id: number; card: CardId; by: Seat | null; canClaim: boolean; answer: boolean | null; remainingMs: number | null } | null;
+  /** A discard that its player may ask to have back. Until they do, only they know. `remainingMs` is null until then. */
+  undo: { id: number; seat: Seat; card: CardId; waitingFor: Seat[]; remainingMs: number | null } | null;
   results: Result[];
   winners: Seat[];
   events: GameEvent[];
@@ -22,7 +24,7 @@ export type GameView = {
 
 export function viewFor(game: Game, you: Seat, now: number): GameView {
   const { hand, phase } = game;
-  const { turn, offer } = hand;
+  const { turn, offer, undo = null } = hand;
   const { trios, straights } = HANDS[hand.number - 1];
   const total = totals(game);
   return {
@@ -49,6 +51,7 @@ export function viewFor(game: Game, you: Seat, now: number): GameView {
       id: turn.id, step: turn.step, seat: turn.seat, hasDrawn: turn.drawn !== null,
       // a card taken from the discard pile can't be discarded again in the same turn; everybody saw it
       keep: mustKeep(hand),
+      canPutBack: turn.took !== undefined,
     },
     offer: offer && {
       id: offer.id, card: offer.card, by: offer.by,
@@ -56,6 +59,11 @@ export function viewFor(game: Game, you: Seat, now: number): GameView {
       answer: offer.answers[you] ?? null,
       remainingMs: offer.deadline === null ? null : Math.max(0, offer.deadline - now),
     },
+    undo: undo && (undo.asked || undo.seat === you) ? {
+      id: undo.id, seat: undo.seat, card: undo.card,
+      waitingFor: undo.asked ? activeSeats(game).filter(seat => seat !== undo.seat && !undo.asked!.agreed.includes(seat)) : [],
+      remainingMs: undo.asked && Math.max(0, undo.asked.deadline - now),
+    } : null,
     results: game.results,
     winners: winners(game),
     events: game.events,

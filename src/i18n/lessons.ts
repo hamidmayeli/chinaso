@@ -12,7 +12,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
       tapGroup: 'Now tap Group.',
       first: 'This hand needs two three-of-a-kinds. Pick the three 7s.',
       second: 'Now pick the three kings.',
-      play: 'Tap Play, or tap the card again.',
+      play: 'Tap Play.',
       watch: 'Look who takes the trick…',
       yours: 'The cards are yours…',
     },
@@ -143,7 +143,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
         title: 'Make eleven',
         steps: {
           card: 'A card takes others that make 11 with it. The 4 is on the table, and 4 + 7 = 11. Pick your 7.',
-          take: 'The 4 lights up, as this takes it. Tap Take, or tap your card again.',
+          take: 'The 4 lights up, as this takes it. Tap Take.',
           down: 'Sometimes a card takes nothing. The 9 needs a 2, and there is none. Pick it.',
           put: 'It stays on the table, where others can take it. Put it down.',
         },
@@ -156,7 +156,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
           table: 'Clubs are good: whoever has the most gets 7 points. Tap the 2 or the 4 on the table.',
           take: 'Both light up, as they belong together. Take them.',
         },
-        done: 'The 2 of clubs is even worth 2 points by itself. One card can take up to three others.',
+        done: 'The 2 of clubs is even worth 2 points by itself. One card can take as many others as it needs to make 11.',
       },
       pasurKing: {
         title: 'Kings and queens',
@@ -191,7 +191,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
       tapGroup: 'حالا «گروه کن» را بزن.',
       first: 'این دست دو سه‌تایی می‌خواهد. سه تا ۷ را انتخاب کن.',
       second: 'حالا سه تا شاه را انتخاب کن.',
-      play: '«بازی کن» را بزن، یا دوباره روی کارت بزن.',
+      play: '«بازی کن» را بزن.',
       watch: 'ببین دست را چه کسی می‌برد…',
       yours: 'کارت‌ها مال تو شد…',
     },
@@ -322,7 +322,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
         title: 'یازده بساز',
         steps: {
           card: 'هر کارت کارت‌هایی را جمع می‌کند که با آن ۱۱ شوند. روی زمین ۴ هست و \u2066۴ + ۷ = ۱۱\u2069. ۷ خودت را انتخاب کن.',
-          take: '۴ روشن شد، چون همان را جمع می‌کنی. «جمع کن» را بزن، یا دوباره روی کارتت بزن.',
+          take: '۴ روشن شد، چون همان را جمع می‌کنی. «جمع کن» را بزن.',
           down: 'گاهی یک کارت چیزی جمع نمی‌کند. ۹ یک ۲ می‌خواهد که روی زمین نیست. ۹ را انتخاب کن.',
           put: 'روی زمین می‌ماند و دیگران می‌توانند جمعش کنند. زمین بگذارش.',
         },
@@ -335,7 +335,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
           table: 'گشنیز خوب است: هر کس بیشتر داشته باشد ۷ امتیاز می‌گیرد. روی ۲ یا ۴ زمین بزن.',
           take: 'هر دو روشن شدند، چون با هم‌اند. جمعشان کن.',
         },
-        done: '۲ گشنیز خودش هم ۲ امتیاز دارد. با یک کارت حداکثر سه کارت می‌شود جمع کرد.',
+        done: '۲ گشنیز خودش هم ۲ امتیاز دارد. با یک کارت هر چند کارت که با آن ۱۱ شود می‌شود جمع کرد.',
       },
       pasurKing: {
         title: 'شاه و بی‌بی',

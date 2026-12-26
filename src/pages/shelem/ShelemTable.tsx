@@ -64,11 +64,7 @@ export default function ShelemTable({ view, game, act, host, onMenu, practice }:
     act({ type: 'card', ...at, card: id });
     setSelected([]);
   };
-  const tap = (id: CardId) => {
-    // the second tap plays it
-    if (canPlay && picked[0] === id) return play(id);
-    setSelected(picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id].slice(-most));
-  };
+  const tap = (id: CardId) => setSelected(picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id].slice(-most));
   const amount = game.lowest === null ? 0 : Math.max(game.lowest, Math.min(wanted.deal === deal ? wanted.bid : 0, game.highest));
 
   const advice = (): string => {

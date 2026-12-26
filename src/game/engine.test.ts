@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { c, cs, seeded } from '../test/cards';
 import { act, botAction, context, everyCard, hoarderAction, newGame, now, refusal, system } from '../test/games';
 import { allCards, type CardId } from './cards';
-import { apply, totals, winners, type Context, type Game, type Seat } from './engine';
+import { apply, totals, UNDO_TIME, winners, type Context, type Game, type Seat } from './engine';
 import { readAs, type End } from './sets';
 
 const drawn = (game: Game, from: 'deck' | 'discard' = 'deck', changes?: Partial<Context>) =>
@@ -525,4 +525,123 @@ describe('whole games between bots', () => {
       game.results.forEach(({ winner, points }) => { if (winner) expect(points[winner]).toBe(0); });
     }
   }, 30_000);
+});
+
+describe('putting back a discard that was just taken', () => {
+  const start = setUp({ hands: { a: `${SETS} KD`, b: '2S', c: '3S', d: '4S' }, drew: false, by: 'd' });
+  const put = (game: Game) => ({ type: 'putBack' as const, ...now(game) });
+
+  it('leaves everything as it was, with the answers of the others', () => {
+    const asked = claim(start, 'b', true);
+    const taken = drawn(asked, 'discard');
+    expect(taken.hand.offer).toBeNull();
+    const back = act(taken, 'a', put(taken));
+    expect(back.hand).toEqual({ ...asked.hand, turn: { ...asked.hand.turn, step: 2 }, undo: null });
+    expect(back.events.at(-1)).toMatchObject({ type: 'putBack', seat: 'a', card: c('QD', 1) });
+    // drawing from the deck instead gives it to whoever asked
+    expect(drawn(back).hand.hands.b).toContain(c('QD', 1));
+  });
+
+  it('is not possible after doing anything else, or for a card from the deck', () => {
+    const fromDeck = drawn(start);
+    expect(refusal(fromDeck, 'a', put(fromDeck))).toBe('cannotUndo');
+    expect(refusal(start, 'a', put(start))).toBe('cannotUndo');
+    const taken = drawn(start, 'discard');
+    expect(refusal(taken, 'b', put(taken))).toBe('notYourTurn');
+    const down = act(taken, 'a', { ...lay('7H 7S 7C', '9H 9S 9C'), ...now(taken) });
+    expect(refusal(down, 'a', put(down))).toBe('cannotUndo');
+  });
+});
+
+describe('taking back a discard', () => {
+  const start = setUp({ hands: { a: `${SETS} KD`, b: '2S 5S', c: '3S 6S', d: '4S 8S' } });
+  const thrown = discard(start, c('KD'));
+  const ask = (game: Game, seat = 'a', changes?: Partial<Context>) => act(game, seat, { type: 'askUndo', undo: game.hand.undo!.id }, changes);
+  const answer = (game: Game, seat: Seat, agree: boolean, changes?: Partial<Context>) => act(game, seat, { type: 'answerUndo', undo: game.hand.undo!.id, agree }, changes);
+  const all = (game: Game) => ['b', 'c', 'd'].reduce((state, seat) => answer(state, seat, true), game);
+  const same = (game: Game) => {
+    const { turn, undo, ...hand } = game.hand;
+    return { ...hand, undo: undo ?? null, turn: { ...turn, id: 0, step: 0 } };
+  };
+
+  it('goes back to before it, once everyone agrees', () => {
+    const asked = ask(thrown);
+    expect(answer(answer(asked, 'b', true), 'd', true).hand.undo).not.toBeNull();
+    const back = all(asked);
+    expect(same(back)).toEqual(same(start));
+    expect(back.hand.turn.id).toBeGreaterThan(thrown.hand.turn.id); // nothing late can arrive
+    expect(back.events.at(-1)).toMatchObject({ type: 'tookBack', seat: 'a', card: c('KD') });
+    expect(discard(back, c('9H')).hand.turn.seat).toBe('b');
+  });
+
+  it('is over as soon as the next player draws, as that tells everyone something', () => {
+    const undo = thrown.hand.undo!.id;
+    for (const from of ['deck', 'discard'] as const) {
+      const drew = drawn(thrown, from);
+      expect(drew.hand.undo).toBeNull();
+      expect(refusal(drew, 'a', { type: 'askUndo', undo })).toBe('stale');
+    }
+    const taken = drawn(thrown, 'discard');
+    expect(act(taken, 'b', { type: 'putBack', ...now(taken) }).hand.undo).toBeNull();
+  });
+
+  it('forgets who asked for it early', () => {
+    const wanted = claim(thrown, 'd', true);
+    expect(same(all(ask(wanted)))).toEqual(same(start));
+  });
+
+  it('keeps that the player just laid down, and may only put back what they took after nothing else', () => {
+    const taken = drawn(setUp({ hands: { a: `${SETS} KD 2D`, b: '2S', c: '3S' }, drew: false }), 'discard');
+    const down = act(taken, 'a', { ...lay('7H 7S 7C', '9H 9S 9C'), ...now(taken) });
+    const again = ['b', 'c'].reduce((state, seat) => answer(state, seat, true), ask(discard(down, c('KD'))));
+    expect(again.hand.turn).toMatchObject({ laidDown: true, drawn: { card: c('QD', 1), from: 'discard' } });
+    expect(again.hand.turn.took).toBeUndefined();
+    const sameTurn = ['b', 'c'].reduce((state, seat) => answer(state, seat, true), ask(discard(taken, c('KD'))));
+    expect(same(sameTurn)).toEqual(same(taken));
+  });
+
+  it('leaves the discard when someone refuses, and cannot be asked again', () => {
+    const kept = answer(answer(ask(thrown), 'b', true), 'c', false);
+    expect(kept.hand).toEqual({ ...thrown.hand, undo: null });
+    expect(kept.events.at(-1)).toMatchObject({ type: 'keptDiscard', seat: 'a' });
+    expect(refusal(kept, 'a', { type: 'askUndo', undo: thrown.hand.undo!.id })).toBe('stale');
+  });
+
+  it('stops the game while everyone answers', () => {
+    const asked = ask(thrown, 'a', { now: 5_000 });
+    expect(refusal(asked, 'b', { type: 'draw', ...now(asked), from: 'deck' })).toBe('waitForUndo');
+    expect(refusal(asked, 'c', { type: 'claim', offer: asked.hand.offer!.id, want: true })).toBe('waitForUndo');
+    expect(system(asked, { type: 'skip', turn: asked.hand.turn.id })).toBe(asked);
+    expect(system(asked, { type: 'tick' }, { now: 5_000 + UNDO_TIME - 1 })).toBe(asked);
+    const kept = system(asked, { type: 'tick' }, { now: 5_000 + UNDO_TIME });
+    expect(kept.hand).toEqual({ ...thrown.hand, undo: null });
+  });
+
+  it('is only for the player who did it, and only the others answer', () => {
+    const undo = thrown.hand.undo!.id;
+    expect(refusal(thrown, 'b', { type: 'askUndo', undo })).toBe('stale');
+    expect(refusal(thrown, 'b', { type: 'answerUndo', undo, agree: true })).toBe('stale');
+    const asked = ask(thrown);
+    expect(refusal(asked, 'a', { type: 'askUndo', undo })).toBe('stale'); // a double tap
+    expect(refusal(asked, 'a', { type: 'answerUndo', undo, agree: true })).toBe('cannotUndo');
+  });
+
+  it('does not wait for someone who is offline', () => {
+    const online = (seat: Seat) => seat !== 'c';
+    const asked = answer(answer(ask(thrown), 'b', true), 'd', true);
+    expect(same(system(asked, { type: 'tick' }, { online }))).toEqual(same(start));
+  });
+
+  it('is over when someone leaves, or the hand ends', () => {
+    const asked = ask(thrown);
+    const left = system(asked, { type: 'remove', seat: 'd' });
+    expect(left.hand).toMatchObject({ undo: null, turn: { seat: 'b' } });
+    expect(system(thrown, { type: 'skip', turn: thrown.hand.turn.id }).hand.undo).toBeNull();
+    const last = discard(setUp({ hands: { a: 'KD', b: '2S', c: '3S' } }), c('KD'));
+    expect(last).toMatchObject({ phase: 'scores', hand: { undo: null } });
+  });
+
+  it('is not for a discard that the app made', () => {
+    expect(system(start, { type: 'skip', turn: start.hand.turn.id }).hand.undo).toBeNull();
+  });
 });

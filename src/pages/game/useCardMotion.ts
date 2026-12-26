@@ -90,7 +90,7 @@ export function useCardMotion(game: GameView, you: string) {
     const news = events.filter(event => event.id > last.event);
     seen.current = { event: events.at(-1)?.id ?? 0, seat: turn.seat };
     if (old && news.length > 0) {
-      const mine = news.findLast(event => event.type !== 'discarded' && event.seat === you);
+      const mine = news.findLast(event => event.type !== 'discarded' && event.type !== 'putBack' && event.seat === you);
       if (mine) root.current.querySelector('[data-fresh=true]')?.scrollIntoView?.({ block: 'nearest' });
     }
     const spots = findSpots(root.current);
@@ -118,10 +118,10 @@ export function useCardMotion(game: GameView, you: string) {
       if (event.type === 'drew') {
         if (isMine) toMyHand(deck, [...spots].find(([key]) => key.startsWith('card:') && !old.has(key))?.[1], true);
         else if (player) fly(deck, player, null, false, delay);
-      } else if (event.type === 'took' || event.type === 'claimed') {
+      } else if (event.type === 'took' || event.type === 'claimed' || event.type === 'tookBack') {
         if (isMine) toMyHand(discard, spots.get(`card:${event.card}`), false);
         else if (player && face) fly(discard, player, face, false, delay);
-      } else if (event.type === 'discarded') {
+      } else if (event.type === 'discarded' || event.type === 'putBack') {
         const from = (isMine && old.get(`card:${event.card}`)?.rect) || player;
         if (from && face) fly(from, discard, face, false, delay);
       }

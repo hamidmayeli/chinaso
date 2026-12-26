@@ -63,12 +63,7 @@ export default function PasurTable({ view, game, act, host, onMenu, practice }: 
     act({ type: 'card', turn: turn.id, card: chosen!, take });
     setSelected(null);
   };
-  const tapCard = (id: CardId) => {
-    if (chosen !== id) return setSelected({ card: id, take: [] });
-    // the second tap plays it
-    if (canPlay) play();
-    else setSelected(null);
-  };
+  const tapCard = (id: CardId) => setSelected(chosen === id ? null : { card: id, take: [] });
   const tapTable = (id: CardId) => {
     if (chosen === null || possible.length < 2 || !possible.some(choice => choice.includes(id))) return;
     const next = tapped.includes(id) ? tapped.filter(other => other !== id) : [...tapped, id];

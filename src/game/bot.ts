@@ -141,6 +141,7 @@ export const chinasoBot: Bot<Game, PlayerAction> = (game, you) => {
     ? fitsTable(view, card) !== undefined || extraSet([...cards, card]) !== null
     : isJoker(card) || distanceOf([...cards, card], need) < distanceOf(cards, need));
 
+  if (view.undo && view.undo.remainingMs !== null) return view.undo.waitingFor.includes(you) ? { type: 'answerUndo', undo: view.undo.id, agree: true } : null;
   if (offer?.canClaim && offer.answer === null) return { type: 'claim', offer: offer.id, want: helps(offer.card) };
   if (turn.seat !== you) return null;
   const at = { turn: turn.id, step: turn.step };

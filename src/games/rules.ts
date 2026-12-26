@@ -37,6 +37,8 @@ export interface Rules<G extends BaseGame, O, A, V> {
   turn(game: G): { id: number; seat: Seat } | null;
   /** When a `tick` is due. */
   deadline(game: G): number | null;
+  /** Who could still ask to undo what they did last, if bots should leave them some time for it. */
+  undoable?(game: G): Seat | null;
   /** A guest's message as an action, without any extra fields. Null if it isn't one. */
   parse(data: Record<string, unknown>): A | null;
 }

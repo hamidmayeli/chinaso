@@ -32,7 +32,7 @@ export default function Room({ notice, joinable = true, ...props }: RoomProps & 
   );
 }
 
-const texts: Partial<Record<ActionRefusal, TextKey>> = { waitForClaims: 'refusedWait', paused: 'refusedPaused', sameCard: 'keepCard', followSuit: 'refusedFollow', trumpFirst: 'refusedTrump', mustTake: 'refusedTake' };
+const texts: Partial<Record<ActionRefusal, TextKey>> = { waitForClaims: 'refusedWait', waitForUndo: 'refusedUndo', paused: 'refusedPaused', sameCard: 'keepCard', followSuit: 'refusedFollow', trumpFirst: 'refusedTrump', mustTake: 'refusedTake' };
 
 function RefusalNotice({ refusal }: Pick<RoomProps, 'refusal'>) {
   const { t } = useLanguage();

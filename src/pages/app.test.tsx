@@ -514,3 +514,57 @@ it('adds bots to a room', async () => {
   expect(viewOf(ali).players.map(player => player.name)).toEqual(['Sara', 'Rostam', 'Ali']);
   expect(screen.getAllByText('bot')).toHaveLength(1);
 });
+
+describe('undo', () => {
+  it('puts back a discard that was just taken', async () => {
+    await resumeFrom(() => {});
+    await tap('Take the queen of diamonds');
+    await tap('Put it back');
+    await screen.findByRole('button', { name: 'Take the queen of diamonds' });
+    expect(screen.queryByRole('button', { name: 'Put it back' })).toBeNull();
+  });
+
+  it('asks the others to give back your discard', async () => {
+    const { phones: [ali, mina] } = await resumeFrom((game, me) => {
+      give(game, me, cs('KD 4S 9C'));
+      game.hand.turn.drawn = { card: c('9C'), from: 'deck' };
+    });
+    await tap('king of diamonds');
+    await tap('Discard');
+    await tap('Take it back');
+    await see('Sara wants the king of diamonds back. Waiting for Ali and Mina.');
+    const { undo } = viewOf(ali).game!;
+    act(() => [ali, mina].forEach(phone => phone.send({ type: 'answerUndo', undo: undo!.id, agree: true })));
+    await screen.findByRole('button', { name: 'king of diamonds' });
+    expect(screen.queryByRole('button', { name: 'Take it back' })).toBeNull();
+  });
+
+  it('can also be asked while the next player is offline', async () => {
+    const { phones: [ali] } = await resumeFrom((game, me) => {
+      give(game, me, cs('KD 4S 9C'));
+      game.hand.turn.drawn = { card: c('9C'), from: 'deck' };
+    });
+    await tap('king of diamonds');
+    await tap('Discard');
+    act(() => ali.drop());
+    await see(/Ali is offline/);
+    await screen.findByRole('button', { name: 'Take it back' });
+  });
+
+  it('lets you agree when someone else asks', async () => {
+    const { phones: [ali, mina] } = await resumeFrom((game, _, other) => {
+      give(game, other, cs('KD 4S 9C'));
+      game.hand.turn = { ...game.hand.turn, seat: other, drawn: { card: c('9C'), from: 'deck' } };
+    });
+    const { turn } = viewOf(ali).game!;
+    act(() => ali.send({ type: 'discard', turn: turn.id, step: turn.step, card: c('KD') }));
+    expect(screen.queryByRole('button', { name: 'Take it back' })).toBeNull();
+    const { undo } = viewOf(ali).game!;
+    act(() => ali.send({ type: 'askUndo', undo: undo!.id }));
+    const dialog = await screen.findByRole('dialog', { name: 'Give the king of diamonds back?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Agree' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => mina.send({ type: 'answerUndo', undo: undo!.id, agree: true }));
+    expect(viewOf(ali).game!.cards).toEqual(cs('KD 4S 9C'));
+  });
+});

@@ -28,6 +28,19 @@ export type Turn = {
   seat: Seat;
   drawn: { card: CardId; from: 'deck' | 'discard' } | null;
   laidDown: boolean; // for the first time, in this very turn
+  /** The offer that ended by taking the discard. It is there until the player does something else, and so can still put it back. */
+  took?: { offer: Offer | null };
+};
+
+/** The newest discard, for as long as its player may ask to have it back: until the next player draws, as nobody may have learned anything new. */
+export type Undo = {
+  id: number;
+  seat: Seat;
+  card: CardId;
+  /** What the discard changed. */
+  before: { cards: CardId[]; turn: Turn; dryTurns: number };
+  /** Null until it is asked. Then nobody can play until all others have agreed, or someone hasn't. */
+  asked: { agreed: Seat[]; deadline: number } | null;
 };
 
 export type Hand = {
@@ -43,14 +56,15 @@ export type Hand = {
   turn: Turn;
   offer: Offer | null;
   dryTurns: number; // turns in a row without a card to draw
+  undo?: Undo | null;
 };
 
 export type Result = { hand: number; winner: Seat | null; chinaso: boolean; points: Record<Seat, number> };
 
 /** Something everybody at the table saw. */
 export type GameEvent = { id: number; seat: Seat | null } & (
-  | { type: 'dealt' | 'cutJoker' | 'drew' | 'laidDown' | 'reshuffled' | 'skipped' | 'left' }
-  | { type: 'took' | 'claimed' | 'discarded' | 'added' | 'swapped'; card: CardId }
+  | { type: 'dealt' | 'cutJoker' | 'drew' | 'laidDown' | 'reshuffled' | 'skipped' | 'left' | 'keptDiscard' }
+  | { type: 'took' | 'claimed' | 'discarded' | 'putBack' | 'tookBack' | 'added' | 'swapped'; card: CardId }
 );
 type NewEvent = GameEvent extends infer E ? (E extends unknown ? Omit<E, 'id'> : never) : never;
 
@@ -73,17 +87,22 @@ export type PlayerAction =
   | { type: 'play'; turn: number; step: number; card: CardId; set: number; end: End }
   | { type: 'discard'; turn: number; step: number; card: CardId }
   | { type: 'claim'; offer: number; want: boolean }
+  | { type: 'putBack'; turn: number; step: number } // the discard that was just taken
+  | { type: 'askUndo'; undo: number } // to have one's own discard back
+  | { type: 'answerUndo'; undo: number; agree: boolean }
   | { type: 'ready'; hand: number };
 
 export const refusals = [
   'stale', 'notYourTurn', 'drawFirst', 'alreadyDrew', 'mustTake', 'noDiscard', 'notYourCard', 'badSet', 'wrongSets',
-  'notDown', 'doesNotFit', 'sameCard', 'waitForClaims', 'cannotClaim', 'ownDiscard',
+  'notDown', 'doesNotFit', 'sameCard', 'waitForClaims', 'cannotClaim', 'ownDiscard', 'cannotUndo', 'waitForUndo',
 ] as const;
 export type Refusal = (typeof refusals)[number];
 
 export type { Context, Seat, SystemAction };
 
 export const MISSED_LIMIT = 3;
+/** Whoever hasn't answered by then doesn't agree. */
+export const UNDO_TIME = 20_000;
 const EVENTS_KEPT = 12;
 
 class Refused extends Error {
@@ -176,6 +195,23 @@ function runPlayer(game: Game, seat: Seat, action: PlayerAction, context: Contex
     return true;
   }
   check(game.phase === 'playing', 'stale');
+  if (action.type === 'askUndo' || action.type === 'answerUndo') {
+    const { undo } = hand;
+    check(undo?.id === action.undo, 'stale');
+    if (action.type === 'askUndo') {
+      check(undo.seat === seat && !undo.asked, 'stale'); // the same for everyone else as when there is nothing to undo
+      undo.asked = { agreed: [], deadline: context.now + UNDO_TIME };
+    } else {
+      check(undo.asked !== null, 'stale');
+      check(undo.seat !== seat && !game.gone.includes(seat), 'cannotUndo');
+      if (!action.agree) refuseUndo(game);
+      else if (undo.asked.agreed.includes(seat)) return false;
+      else undo.asked.agreed.push(seat);
+    }
+    settleUndo(game, context);
+    return true;
+  }
+  check(!hand.undo?.asked, 'waitForUndo');
   if (action.type === 'claim') {
     check(hand.offer?.id === action.offer, 'stale');
     check(mayClaim(game, seat), 'cannotClaim');
@@ -190,15 +226,19 @@ function runPlayer(game: Game, seat: Seat, action: PlayerAction, context: Contex
   check(turn.seat === seat, 'notYourTurn');
   check(turn.id === action.turn && turn.step === action.step, 'stale');
   if (action.type === 'draw') drawCard(game, action.from, context);
+  else if (action.type === 'putBack') putBack(game);
   else {
     check(turn.drawn !== null, 'drawFirst');
+    const { took } = turn;
+    delete turn.took;
     if (action.type === 'layDown') layDown(game, action.sets);
     else if (action.type === 'play') playCard(game, action);
     else {
       check(hand.hands[seat].includes(action.card), 'notYourCard');
       check(mustKeep(hand) !== action.card, 'sameCard');
       check(hand.offer === null, 'waitForClaims');
-      discard(game, action.card);
+      if (took) turn.took = took; // for when the discard is undone
+      discard(game, action.card, true);
     }
   }
   turn.step++;
@@ -210,8 +250,13 @@ function runSystem(game: Game, action: SystemAction, context: Context): boolean 
   const { hand } = game;
   switch (action.type) {
     case 'tick':
-      return game.phase === 'scores' ? startIfReady(game, context) : settle(game, context);
+      if (game.phase === 'scores') return startIfReady(game, context);
+      return hand.undo?.asked ? settleUndo(game, context) : settle(game, context);
     case 'restartClock':
+      if (hand.undo?.asked) {
+        hand.undo.asked.deadline = context.now + UNDO_TIME;
+        return true;
+      }
       if (hand.offer?.deadline == null) return false;
       hand.offer.deadline = claimDeadline(game, context);
       return true;
@@ -222,7 +267,8 @@ function runSystem(game: Game, action: SystemAction, context: Context): boolean 
       startNextHand(game, context);
       return true;
     case 'skip': {
-      if (game.phase !== 'playing' || hand.turn.id !== action.turn) return false;
+      if (game.phase !== 'playing' || hand.turn.id !== action.turn || hand.undo?.asked) return false;
+      hand.undo = null;
       const { seat } = hand.turn;
       const missed = (game.missed[seat] ?? 0) + 1;
       if (missed >= MISSED_LIMIT) return remove(game, seat, context);
@@ -282,11 +328,13 @@ function drawCard(game: Game, from: 'deck' | 'discard', context: Context) {
   const { hand } = game;
   const { turn } = hand;
   check(turn.drawn === null, 'alreadyDrew');
+  hand.undo = null;
   let card: CardId;
   if (from === 'discard') {
     check(hand.discard.length > 0, 'noDiscard');
     check(canTakeDiscard(hand), 'ownDiscard');
     card = hand.discard.pop()!;
+    turn.took = { offer: hand.offer };
     hand.offer = null;
     log(game, { type: 'took', seat: turn.seat, card });
   } else {
@@ -307,6 +355,47 @@ function drawCard(game: Game, from: 'deck' | 'discard', context: Context) {
   hand.hands[turn.seat].push(card);
   turn.drawn = { card, from };
   settle(game, context);
+}
+
+/** The discard goes back, and the others may still have it as if nothing had happened. */
+function putBack(game: Game) {
+  const { hand } = game;
+  const { turn } = hand;
+  check(turn.took !== undefined && turn.drawn !== null, 'cannotUndo');
+  const { card } = turn.drawn;
+  hand.hands[turn.seat] = hand.hands[turn.seat].filter(other => other !== card);
+  hand.discard.push(card);
+  hand.offer = turn.took.offer;
+  turn.drawn = null;
+  delete turn.took;
+  log(game, { type: 'putBack', seat: turn.seat, card });
+}
+
+/** Everything is as it was before the discard, once all the others who are there have agreed. */
+function settleUndo(game: Game, context: Context): boolean {
+  const { undo } = game.hand;
+  if (!undo?.asked) return false;
+  const { hand } = game;
+  const { seat, card, before, asked: { agreed, deadline } } = undo;
+  if (activeSeats(game).every(other => other === seat || agreed.includes(other) || !context.online(other))) {
+    // a new turn, so that nothing meant for the old one can arrive late
+    hand.turn = { ...before.turn, id: ++game.counter, step: 0 };
+    hand.hands[seat] = before.cards;
+    hand.dryTurns = before.dryTurns;
+    hand.discard.pop();
+    hand.offer = null;
+    hand.undo = null;
+    log(game, { type: 'tookBack', seat, card });
+    return true;
+  }
+  if (context.now < deadline) return false;
+  refuseUndo(game);
+  return true;
+}
+
+function refuseUndo(game: Game) {
+  log(game, { type: 'keptDiscard', seat: game.hand.undo!.seat });
+  game.hand.undo = null;
 }
 
 const isLate = ({ deadline }: Offer, now: number) => deadline !== null && now >= deadline;
@@ -389,14 +478,17 @@ function playCard(game: Game, { card, set: setId, end }: { card: CardId; set: nu
   if (hand.hands[seat].length === 0) goOut(game);
 }
 
-function discard(game: Game, card: CardId) {
+/** `canUndo`: the player did this themselves. */
+function discard(game: Game, card: CardId, canUndo = false) {
   const { hand } = game;
   const { seat } = hand.turn;
+  const before = { cards: hand.hands[seat], turn: { ...hand.turn }, dryTurns: hand.dryTurns };
   hand.hands[seat] = hand.hands[seat].filter(other => other !== card);
   hand.discard.push(card);
   log(game, { type: 'discarded', seat, card });
   if (hand.hands[seat].length === 0) return goOut(game);
   hand.offer = makeOffer(game, card, seat);
+  if (canUndo) hand.undo = { id: ++game.counter, seat, card, before, asked: null };
   beginTurn(game, seatsAfter(game, seat)[0]);
 }
 
@@ -417,6 +509,7 @@ function goOut(game: Game) {
 function endHand(game: Game, winner: Seat | null, chinaso: boolean) {
   const { hand } = game;
   hand.offer = null;
+  hand.undo = null;
   const points = Object.fromEntries(activeSeats(game).map(seat =>
     [seat, seat === winner ? 0 : sumPoints(hand.hands[seat]) * (chinaso ? 2 : 1)]));
   game.results.push({ hand: hand.number, winner, chinaso, points });
@@ -444,6 +537,7 @@ const autoDiscardValue = (card: CardId) => {
 /** The player's sets stay on the table, and their hand is put aside until the next deal. */
 function remove(game: Game, seat: Seat, context: Context): boolean {
   if (game.phase === 'over' || !game.seats.includes(seat) || game.gone.includes(seat)) return false;
+  game.hand.undo = null; // nobody can go back to when this player was still there
   if (game.phase === 'playing' && game.hand.turn.seat === seat && game.hand.turn.drawn) {
     // leaving must not win the hand by discarding the last card
     if (game.hand.hands[seat].length > 1) skipTurn(game, context);

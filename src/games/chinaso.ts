@@ -21,13 +21,16 @@ function parseSets(sets: unknown) {
   return parsed;
 }
 
-function parse({ type, turn, step, from, sets, card, set, end, offer, want, hand }: Record<string, unknown>): PlayerAction | null {
+function parse({ type, turn, step, from, sets, card, set, end, offer, want, hand, undo, agree }: Record<string, unknown>): PlayerAction | null {
   switch (type) {
     case 'claim': return isInteger(offer) && typeof want === 'boolean' ? { type, offer, want } : null;
+    case 'askUndo': return isInteger(undo) ? { type, undo } : null;
+    case 'answerUndo': return isInteger(undo) && typeof agree === 'boolean' ? { type, undo, agree } : null;
     case 'ready': return isInteger(hand) ? { type, hand } : null;
   }
   if (!isInteger(turn) || !isInteger(step)) return null;
   switch (type) {
+    case 'putBack': return { type, turn, step };
     case 'draw': return from === 'deck' || from === 'discard' ? { type, turn, step, from } : null;
     case 'discard': return isInteger(card) ? { type, turn, step, card } : null;
     case 'play': return isInteger(card) && isInteger(set) && isEnd(end) ? { type, turn, step, card, set, end } : null;
@@ -47,6 +50,8 @@ export const chinaso: Rules<Game, Options, PlayerAction, GameView> = {
   defaultOptions: { express: false, claimSeconds: 8 },
   start: startGame,
   apply, viewFor, parse,
-  turn: game => (game.phase === 'playing' ? game.hand.turn : null),
-  deadline: game => (game.phase === 'playing' ? game.hand.offer?.deadline ?? null : null),
+  // while everyone waits for an answer about a discard, it is nobody's turn
+  turn: game => (game.phase === 'playing' && !game.hand.undo?.asked ? game.hand.turn : null),
+  deadline: ({ phase, hand: { undo, offer } }) => (phase !== 'playing' ? null : undo?.asked ? undo.asked.deadline : offer?.deadline ?? null),
+  undoable: ({ hand: { undo } }) => (undo && !undo.asked ? undo.seat : null),
 };

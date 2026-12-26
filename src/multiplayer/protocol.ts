@@ -4,7 +4,7 @@ import { isInteger, type Seat } from '../games/rules';
 import { tableRefusals } from '../games/table';
 
 /** Raise this when phones with different versions of the game could no longer understand each other. */
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 
 export type PublicPlayer = { id: Seat; name: string; online: boolean; isHost: boolean; isBot?: boolean };
 
