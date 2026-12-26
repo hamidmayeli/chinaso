@@ -16,6 +16,7 @@ type SavedOf<K extends GameKind> = {
   options: AllOptions; // of the other games too, for when the host changes back
   game: Games[K]['game'] | null;
   removedTokens: string[];
+  solo?: boolean; // the host and bots, without a room
   savedAt: number;
 };
 

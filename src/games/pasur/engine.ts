@@ -145,7 +145,7 @@ function playCard(game: PasurGame, card: CardId, take: CardId[]) {
 }
 
 /** A jack takes too easily to count, except when it takes nothing but a jack. That is worth two. */
-const sursFor = (card: CardId, took: CardId[]) => (rankOf(card) !== JACK ? 1 : took.length === 1 && rankOf(took[0]) === JACK ? 2 : 0);
+export const sursFor = (card: CardId, took: CardId[]) => (rankOf(card) !== JACK ? 1 : took.length === 1 && rankOf(took[0]) === JACK ? 2 : 0);
 
 /** The cards that were taken leave the table. */
 function collect(game: PasurGame) {

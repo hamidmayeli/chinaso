@@ -8,7 +8,7 @@ export type RoomProps<K extends GameKind = GameKind> = {
   act: (action: AnyAction) => void;
   refusal: { reason: ActionRefusal } | null;
   /** Only on the host's phone. */
-  host?: { session: HostSession; requests: SeatRequest[] };
+  host?: { session: HostSession; requests: SeatRequest[]; isSolo: boolean };
   onLeave: () => void;
 };
 

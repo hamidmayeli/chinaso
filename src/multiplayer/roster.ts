@@ -29,11 +29,32 @@ function uniqueName(name: string, players: Player[]) {
 export const update = (players: Player[], id: string, changes: Partial<Player>) =>
   players.map(player => (player.id === id ? { ...player, ...changes } : player));
 
-export function add(players: Player[], { token, name, connId, isHost = false }: {
-  token: string; name: string; connId: string | null; isHost?: boolean;
-}, max: number): Player[] | 'full' {
+type Newcomer = { token: string; name: string; connId: string | null; isHost?: boolean; isBot?: boolean };
+
+export function add(players: Player[], { token, name, connId, isHost = false, isBot }: Newcomer, max: number): Player[] | 'full' {
   if (players.length >= max) return 'full';
-  return [...players, { id: randomId(8), token, connId, isHost, name: uniqueName(name, players), online: true }];
+  return [...players, { id: randomId(8), token, connId, isHost, ...(isBot && { isBot }), name: uniqueName(name, players), online: true }];
+}
+
+/** Like `add`, but in a full room a bot gives its seat to the person. */
+export function addPerson(players: Player[], person: Newcomer, max: number): Player[] | 'full' {
+  const joined = add(players, person, max);
+  const at = players.findLastIndex(player => player.isBot);
+  if (joined !== 'full' || at < 0 || players.length > max) return joined;
+  const others = players.filter((_, i) => i !== at);
+  const [newcomer] = (add(others, person, max) as Player[]).slice(-1);
+  return players.with(at, newcomer);
+}
+
+/** Bots leave when there are too many players for a game. People stay. */
+export function withoutExtraBots(players: Player[], max: number) {
+  let left = players;
+  while (left.length > max) {
+    const at = left.findLastIndex(player => player.isBot);
+    if (at < 0) break;
+    left = left.filter((_, i) => i !== at);
+  }
+  return left;
 }
 
 /** Moves a player one seat up or down the list. */
@@ -48,4 +69,4 @@ export function move(players: Player[], id: string, by: -1 | 1) {
 
 /** What other phones may know about the players. */
 export const publicPlayers = (players: Player[]): PublicPlayer[] =>
-  players.map(({ id, name, online, isHost }) => ({ id, name, online, isHost }));
+  players.map(({ id, name, online, isHost, isBot }) => ({ id, name, online, isHost, ...(isBot && { isBot }) }));

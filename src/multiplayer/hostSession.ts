@@ -1,3 +1,4 @@
+import { botOf } from '../games/bots';
 import { defaultOptions, rulesOf, type AllOptions, type AnyAction, type GameKind } from '../games/registry';
 import type { BaseGame, Seat, SystemAction } from '../games/rules';
 import {
@@ -5,7 +6,7 @@ import {
 } from './protocol';
 import { randomId, secureRandom } from './random';
 import { newRoomCode } from './roomCode';
-import { add, move, publicPlayers, update, type Player } from './roster';
+import { add, addPerson, move, publicPlayers, update, withoutExtraBots, type Player } from './roster';
 import { forgetGame, isOwner, loadGame, saveGame, takeOwnership, watchOwnership, type SavedGame } from './savedGame';
 import type { HostTransport, NetError, OpenHost } from './transport';
 
@@ -18,6 +19,8 @@ export type SeatRequest = { connId: string; name: string; seat: Seat };
 export type HostSnapshot = {
   status: HostStatus;
   roomId: string;
+  /** Only the host and bots. There is no room, so it works without internet. */
+  isSolo: boolean;
   view: RoomView;
   requests: SeatRequest[];
   /** False if this browser can't keep the game, so that a reload would end it. */
@@ -45,6 +48,8 @@ export interface HostSession {
   setOptions(options: Partial<AllOptions>): void;
   movePlayer(playerId: Seat, by: -1 | 1): void;
   removePlayer(playerId: Seat): void;
+  /** Fills a seat. Only in the lobby. */
+  addBot(name: string): void;
   startGame(): void;
   /** Back to the lobby after a game. */
   newGame(): void;
@@ -66,10 +71,16 @@ const HEARTBEAT = 2_000;
 export const DROP_GRACE = 5_000;
 const BAD_MESSAGES_ALLOWED = 20;
 const CODES_TO_TRY = 5;
+/** A bot takes a moment, so that everyone can follow what happens. */
+export const BOT_PAUSE = { min: 900, max: 1_500 };
 
-export function createHostSession({ open: openTransport, hostName, saved, kind = 'chinaso' }: { open: OpenHost } & (
-  | { hostName: string; kind?: GameKind; saved?: undefined }
-  | { saved: SavedGame; kind?: undefined; hostName?: undefined }
+/** What a room is to someone who plays alone. */
+const nobody: HostTransport = { send() {}, close() {}, destroy() {} };
+
+export function createHostSession({ open: openTransport, hostName, saved, kind = 'chinaso', solo }: { open: OpenHost } & (
+  /** `solo`: the names of the bots to play with, without a room. */
+  | { hostName: string; kind?: GameKind; solo?: string[]; saved?: undefined }
+  | { saved: SavedGame; kind?: undefined; hostName?: undefined; solo?: undefined }
 )): HostSession {
   const me = randomId(); // this tab
   let roomId = newRoomCode();
@@ -81,6 +92,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   let rules = rulesOf(kind);
   let options = defaultOptions;
   let players: Player[] = saved ? [] : add([], { token: randomId(32), name: hostName!, connId: null, isHost: true }, 1) as Player[];
+  let isSolo = solo !== undefined;
   let game: BaseGame | null = null;
   let paused = false;
   /** `skipAt` is null while nobody else is online either, or while the host chose to wait. */
@@ -88,14 +100,25 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   const removedTokens = new Set<string>();
   let isKept = saved !== undefined; // there is a saved game of ours
 
+  const addBot = (name: string) => {
+    const joined = add(players, { token: randomId(32), name, connId: null, isBot: true }, rules.players.max);
+    if (joined !== 'full') players = joined;
+  };
+  solo?.forEach(addBot);
+  /** Bots are always there, unless they left the game. */
+  const alone = (list: Player[]) => list.map(player => ({
+    ...player, connId: null, online: player.isHost || (player.isBot === true && !removedTokens.has(player.token)),
+  }));
+
   const isUnfinished = () => game !== null && game.phase !== 'over';
   function restore(from: SavedGame) {
     ({ roomId, peerToken, kind, options, game } = from);
     rules = rulesOf(kind);
+    isSolo = from.solo ?? false;
     wasOpen = true;
-    players = from.players.map(player => ({ ...player, connId: null, online: player.isHost }));
     removedTokens.clear();
     from.removedTokens.forEach(token => removedTokens.add(token));
+    players = alone(from.players);
     paused = isUnfinished();
   }
   if (saved) restore(saved);
@@ -103,6 +126,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
 
   let transport: HostTransport | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let botTimer: ReturnType<typeof setTimeout> | undefined;
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   let lastBeat = 0;
   let ended = false;
@@ -123,9 +147,11 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   const isGone = (seat: Seat) => game?.gone.includes(seat) ?? false;
   const inGame = () => players.filter(player => !isGone(player.id));
   /** With every guest offline, it is most likely this phone that has no connection. Nobody should lose out by that. */
-  const isCutOff = () => !inGame().some(player => !player.isHost && player.online);
+  const isCutOff = () => !inGame().some(player => !player.isHost && !player.isBot && player.online);
   const context = () => ({ now: Date.now(), random: secureRandom, online: isExpected });
-  const isExpected = (seat: Seat) => isOnline(seat) || isCutOff() || Date.now() - (droppedAt.get(seat) ?? 0) < DROP_GRACE;
+  /** Bots play on, so a claim among them can't wait for people who are gone. The next hand can. */
+  const waitsForAll = () => isCutOff() && !(game?.phase === 'playing' && inGame().some(player => player.isBot));
+  const isExpected = (seat: Seat) => isOnline(seat) || waitsForAll() || Date.now() - (droppedAt.get(seat) ?? 0) < DROP_GRACE;
 
   const roomView = (you: Seat, now: number): RoomView => ({
     you,
@@ -142,7 +168,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
     at: now,
   } as RoomView);
   const makeSnapshot = (): HostSnapshot => ({
-    status, roomId, view: roomView(hostId, Date.now()), saved: isSaved, joinable, refusal,
+    status, roomId, isSolo, view: roomView(hostId, Date.now()), saved: isSaved, joinable, refusal,
     requests: [...strangers].flatMap(([connId, { name, seat }]) => (seat ? [{ connId, name, seat }] : [])),
   });
   let snapshot = makeSnapshot();
@@ -170,7 +196,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   };
 
   function save() {
-    isSaved = saveGame({ roomId, peerToken, players, kind, options, game, removedTokens: [...removedTokens], savedAt: Date.now() } as SavedGame);
+    isSaved = saveGame({ roomId, peerToken, players, kind, options, game, removedTokens: [...removedTokens], solo: isSolo, savedAt: Date.now() } as SavedGame);
     isKept ||= isSaved;
   }
 
@@ -200,6 +226,34 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
     }, Math.max(0, due - Date.now()));
   }
 
+  function scheduleBots() {
+    clearTimeout(botTimer);
+    if (ended || paused || !game || game.phase === 'over' || !inGame().some(player => player.isBot)) return;
+    botTimer = setTimeout(() => {
+      if (!hasSlept()) playBots();
+    }, BOT_PAUSE.min + Math.random() * (BOT_PAUSE.max - BOT_PAUSE.min));
+  }
+
+  /** All bots answer a question to everyone at once. Otherwise there is one move at a time. */
+  function playBots() {
+    for (const { id } of inGame().filter(player => player.isBot)) {
+      if (!game || isGone(id)) continue;
+      let action: AnyAction | null = null;
+      let isStuck: boolean;
+      try {
+        action = botOf(kind)(game, id, secureRandom);
+        isStuck = action !== null && play(id, action) !== null;
+      } catch (error) {
+        console.error(error);
+        isStuck = true;
+      }
+      const turn = rules.turn(game);
+      // should never happen, but a bot must not hold up the game
+      if (isStuck && turn?.seat === id) return run({ type: 'skip', turn: turn.id });
+      if (action && action.type !== 'claim' && action.type !== 'ready') return;
+    }
+  }
+
   /** Timers stand still on a locked phone. Nobody could answer meanwhile, so everyone gets the full time again. */
   function hasSlept() {
     const now = Date.now();
@@ -220,6 +274,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
     watchAway();
     save();
     schedule();
+    scheduleBots();
     rejections.splice(0).forEach(({ connId, reason }) => reject(connId, reason));
     updateStrangers();
     const now = Date.now();
@@ -307,12 +362,12 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
     if (removedTokens.has(token)) return reject(connId, 'removed');
     const known = players.find(player => player.token === token);
     // the host's own token never leaves this phone, but nobody else may sit there anyway
-    if (known && !known.isHost) return seatPlayer(known, connId);
+    if (known && !known.isHost && !known.isBot) return seatPlayer(known, connId);
     if (game) {
       strangers.set(connId, { token, name, seat: null });
       return offerSeats(connId);
     }
-    const joined = add(players, { token, name, connId }, rules.players.max);
+    const joined = addPerson(players, { token, name, connId }, rules.players.max);
     if (joined === 'full') return reject(connId, 'full');
     playersChanged(joined);
   };
@@ -375,6 +430,11 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
   }
 
   function connect() {
+    if (isSolo) {
+      transport = nobody;
+      status = 'open';
+      return changed();
+    }
     status = 'opening';
     const current = openTransport({ roomId, token: peerToken, reopen: wasOpen }, {
       onReady() {
@@ -411,6 +471,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
 
   function shutDown() {
     clearTimeout(timer);
+    clearTimeout(botTimer);
     clearTimeout(graceTimer);
     clearInterval(heartbeat);
     stopWatching?.();
@@ -422,7 +483,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
     badMessages.clear();
     rejections = [];
     droppedAt.clear();
-    players = players.map(player => ({ ...player, connId: null, online: player.isHost }));
+    players = alone(players);
   }
 
   function open() {
@@ -477,10 +538,15 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
       if (game || kind === next) return;
       kind = next;
       rules = rulesOf(kind);
-      changed();
+      playersChanged(withoutExtraBots(players, rules.players.max));
     },
     movePlayer(playerId, by) {
       if (!game) playersChanged(move(players, playerId, by));
+    },
+    addBot(name) {
+      if (game) return;
+      addBot(name);
+      changed();
     },
     removePlayer(playerId) {
       const player = players.find(p => p.id === playerId);
@@ -507,7 +573,7 @@ export function createHostSession({ open: openTransport, hostName, saved, kind =
       removedTokens.clear();
       for (const [connId, { token, name }] of [...strangers]) {
         strangers.delete(connId);
-        const joined = add(players, { token, name, connId }, rules.players.max);
+        const joined = addPerson(players, { token, name, connId }, rules.players.max);
         if (joined === 'full') reject(connId, 'full');
         else players = joined;
       }

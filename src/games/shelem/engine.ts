@@ -4,6 +4,7 @@ import { isInteger, type Context, type Rules, type Seat, type SystemAction } fro
 import {
   AUTO_AFTER, changeCopy, check, inOrder, isAuto, isReady, leave, log, newTable, nextSeat, sideOf, sidesOf, type TableEvent, type TableState,
 } from '../table';
+import { noteVoid, type Voids } from '../trickBot';
 import { autoCard, bestPlay, bestTrump, COLLECT_AFTER, legalCards, sortTrickCards, strengthOf, suitOf, trickDeck, type Play } from '../tricks';
 
 export type ShelemOptions = { target: 1165 | 505 };
@@ -41,6 +42,8 @@ export type ShelemHand = {
   last: Play[];
   tricks: number[]; // per side
   taken: number[]; // points in those tricks, per side, without the cards put aside
+  /** The suits that someone couldn't follow. Everybody saw it, and bots remember. A game saved before there were bots has none. */
+  voids?: Voids;
 };
 
 export type ShelemOutcome = 'made' | 'allTricks' | 'failed' | 'failedDouble' | 'shelem' | 'shelemFailed';
@@ -203,6 +206,8 @@ function playCard(game: ShelemGame, card: CardId) {
   const without = (cards: CardId[]) => cards.filter(other => other !== card);
   if (isGround(place)) hand.piles[seat] = hand.piles[seat].map(without);
   else hand.hands[seat] = without(hand.hands[seat]);
+  // the piles are open, so there is nothing to remember about them
+  if (!isGround(place)) noteVoid(hand.voids ??= {}, hand.trick, { seat, card });
   hand.trick.push({ seat: place, card });
   if (hand.trick.length < placesOf(game.seats).length) return giveTurn(game, nextPlace(game));
   hand.winner = bestPlay(hand.trick, hand.trump).seat;

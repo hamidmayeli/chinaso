@@ -11,3 +11,11 @@ export const isRed = (suit: Suit) => suit === 'hearts' || suit === 'diamonds';
 
 export const capital = (kind: GameKind) => kind[0].toUpperCase() + kind.slice(1);
 export const kindName = (t: Translate, kind: GameKind) => t(`kind${capital(kind)}` as TextKey);
+
+const BOT_NAMES = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8', 'bot9'] as const;
+/** Names for new bots, that nobody has yet. */
+export function newBots(t: Translate, taken: string[], count: number) {
+  const names = BOT_NAMES.map(key => t(key));
+  const free = names.filter(name => !taken.some(other => other.toLowerCase() === name.toLowerCase()));
+  return [...free, ...names].slice(0, count);
+}

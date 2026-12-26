@@ -4,6 +4,7 @@ import { isInteger, type Context, type Rules, type Seat, type SystemAction } fro
 import {
   AUTO_AFTER, changeCopy, check, inOrder, isAuto, isReady, leave, log, newTable, nextSeat, sideOf, sidesOf, type TableEvent, type TableState,
 } from '../table';
+import { noteVoid, type Voids } from '../trickBot';
 import { autoCard, bestPlay, bestTrump, COLLECT_AFTER, legalCards, sortTrickCards, strengthOf, suitOf, trickDeck, type Play } from '../tricks';
 
 export type HokmOptions = { target: number };
@@ -19,6 +20,8 @@ export type HokmHand = {
   hands: Record<Seat, CardId[]>;
   stock: CardId[]; // the top card is the last one
   thrown: CardId[]; // nobody may see these again
+  /** The same cards by who threw them, for bots to remember their own. */
+  thrownBy?: Record<Seat, CardId[]>;
   /** What each of two players picked last; only for their own eyes. */
   picked: Record<Seat, { kept: CardId; thrown: CardId }>;
   turn: { id: number; seat: Seat };
@@ -26,6 +29,8 @@ export type HokmHand = {
   winner: Seat | null; // of a whole trick, while it still lies on the table
   last: Play[]; // the trick before
   tricks: number[]; // per side
+  /** The suits that someone couldn't follow. Everybody saw it, and bots remember. A game saved before there were bots has none. */
+  voids?: Voids;
 };
 
 export type HokmResult = { hand: number; hakem: Seat; trump: Suit; side: number; tricks: number[]; points: 1 | 2 | 3 };
@@ -115,6 +120,7 @@ function throwAway(game: HokmGame, cards: CardId[]) {
   check(cards.every(card => hand.hands[seat].includes(card)), 'notYourCard');
   hand.hands[seat] = hand.hands[seat].filter(card => !cards.includes(card));
   hand.thrown.push(...cards);
+  ((hand.thrownBy ??= {})[seat] ??= []).push(...cards);
   if (seat !== hand.hakem) hand.stage = 'pick';
   giveTurn(game, nextSeat(game, seat));
 }
@@ -128,6 +134,7 @@ function pickCard(game: HokmGame, keep: boolean) {
   const [kept, thrown] = keep ? [first, second] : [second, first];
   hand.hands[seat].push(kept);
   hand.thrown.push(thrown);
+  ((hand.thrownBy ??= {})[seat] ??= []).push(thrown);
   hand.picked[seat] = { kept, thrown };
   if (hand.stock.length === 0) hand.stage = 'play';
   giveTurn(game, hand.stock.length === 0 ? hand.hakem : nextSeat(game, seat));
@@ -139,6 +146,7 @@ function playCard(game: HokmGame, card: CardId) {
   check(hand.hands[seat].includes(card), 'notYourCard');
   check(legalCards(hand.hands[seat], hand.trick).includes(card), 'followSuit');
   hand.hands[seat] = hand.hands[seat].filter(other => other !== card);
+  noteVoid(hand.voids ??= {}, hand.trick, { seat, card });
   hand.trick.push({ seat, card });
   if (hand.trick.length < game.seats.length) return giveTurn(game, nextSeat(game, seat));
   hand.winner = bestPlay(hand.trick, hand.trump).seat;

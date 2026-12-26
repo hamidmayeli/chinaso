@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HelpButton } from '../../components/ConnectionHelp';
 import GamePicker from '../../components/GamePicker';
-import { kindName } from '../../components/names';
+import { kindName, newBots } from '../../components/names';
 import RoomCode from '../../components/RoomCode';
 import { Bottom, Dialog, Header, Icon, Screen } from '../../components/ui';
 import { decksFor } from '../../game/cards';
@@ -20,9 +20,9 @@ export default function Lobby({ view, roomId, host, onMenu }: RoomProps & { onMe
   const session = host?.session;
   return (
     <Screen>
-      <Header title={kindName(t, kind)} onMenu={onMenu}>{t('scanToJoin', { site: window.location.host })}</Header>
-      <RoomCode roomId={roomId} />
-      {host && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
+      <Header title={kindName(t, kind)} onMenu={onMenu}>{host?.isSolo ? t('soloLobby') : t('scanToJoin', { site: window.location.host })}</Header>
+      {!host?.isSolo && <RoomCode roomId={roomId} />}
+      {host && !host.isSolo && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
       <div className="flex-1" />
       <Bottom>
         {session && <button type="button" className="btn btn-quiet" onClick={() => setIsChoosing(true)}>{t('changeGame')}</button>}
@@ -35,7 +35,7 @@ export default function Lobby({ view, roomId, host, onMenu }: RoomProps & { onMe
               <div className="min-w-0 flex-1 truncate font-bold">
                 <bdi>{player.name}</bdi>{' '}
                 <span className="font-normal text-soft">
-                  {[player.isHost && t('host'), player.id === view.you && !player.isHost && t('you'), !player.online && t('offline')].filter(Boolean).join(', ')}
+                  {[player.isHost && !host?.isSolo && t('host'), player.isBot && t('bot'), player.id === view.you && !player.isHost && t('you'), !player.online && t('offline')].filter(Boolean).join(', ')}
                 </span>
               </div>
               {session && (
@@ -48,6 +48,8 @@ export default function Lobby({ view, roomId, host, onMenu }: RoomProps & { onMe
             </li>
           ))}
         </ul>
+        {session && players.length < max && <button type="button" className="btn btn-quiet min-h-11" onClick={() => session.addBot(newBots(t, players.map(p => p.name), 1)[0])}>{t('addBot')}</button>}
+        {!host?.isSolo && players.length === max && players.some(p => p.isBot) && <p className="text-[15px] text-soft">{t('botGivesWay')}</p>}
         {isTeamGame(kind) && players.length === 4 && (
           <div className="text-[15px]">
             <p className="font-semibold">{t('teams', { a: list([nameAt(0), nameAt(2)]), b: list([nameAt(1), nameAt(3)]) })}</p>

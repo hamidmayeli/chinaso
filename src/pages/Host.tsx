@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import GamePicker from '../components/GamePicker';
+import { newBots } from '../components/names';
 import NameForm from '../components/NameForm';
 import { Dialog, Message } from '../components/ui';
 import { useGameLook } from '../components/useGameLook';
@@ -12,7 +13,9 @@ import { loadGame } from '../multiplayer/savedGame';
 import { openHost } from '../multiplayer/transport';
 import Room from './game/Room';
 
-/** Opens a room, or carries on with the saved one, also after a reload. */
+const BOTS = 3;
+
+/** Opens a room or a game with bots, or carries on with the saved one, also after a reload. */
 export default function Host() {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -21,6 +24,7 @@ export default function Host() {
     return saved && createHostSession({ open: openHost, saved });
   });
 
+  const withBots = useSearchParams()[0].has('bots');
   const [kind, setKind] = useState<GameKind>('chinaso');
   useGameLook(session ? null : kind);
 
@@ -49,8 +53,8 @@ export default function Host() {
   }, [navigate]);
   if (session) return <HostRoom session={session} isLeaving={isLeaving} onHome={goHome} />;
   return (
-    <NameForm title={t('openRoom')} button={t('openRoom')} onBack={goHome}
-      onSubmit={hostName => setSession(createHostSession({ open: openHost, hostName, kind }))}>
+    <NameForm title={t(withBots ? 'playBots' : 'openRoom')} button={t(withBots ? 'goOnSolo' : 'openRoom')} onBack={goHome}
+      onSubmit={hostName => setSession(createHostSession({ open: openHost, hostName, kind, solo: withBots ? newBots(t, [hostName], BOTS) : undefined }))}>
       <GamePicker value={kind} onChange={setKind} />
     </NameForm>
   );
@@ -58,7 +62,7 @@ export default function Host() {
 
 function HostRoom({ session, isLeaving, onHome }: { session: HostSession; isLeaving: RefObject<boolean>; onHome: () => void }) {
   const { t } = useLanguage();
-  const { status, roomId, view, requests, saved, joinable, refusal } = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const { status, roomId, isSolo, view, requests, saved, joinable, refusal } = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const [leaving, setLeaving] = useState(false);
   const isOpen = status === 'open';
   useWakeLock(isOpen);
@@ -66,8 +70,9 @@ function HostRoom({ session, isLeaving, onHome }: { session: HostSession; isLeav
   // Reloading or going back would interrupt the game for everyone
   useEffect(() => {
     if (!isOpen) return;
+    const interrupts = !isSolo || !saved;
     const askBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', askBeforeUnload);
+    if (interrupts) window.addEventListener('beforeunload', askBeforeUnload);
     // Going back can't be stopped, so it first only leads from an extra history entry to the same page
     const guard = () => {
       const state = window.history.state as { guard?: boolean } | null;
@@ -84,7 +89,7 @@ function HostRoom({ session, isLeaving, onHome }: { session: HostSession; isLeav
       window.removeEventListener('beforeunload', askBeforeUnload);
       window.removeEventListener('popstate', askBeforeBack);
     };
-  }, [isOpen, isLeaving]);
+  }, [isOpen, isLeaving, isSolo, saved]);
 
   if (status === 'replaced') {
     return (
@@ -112,17 +117,17 @@ function HostRoom({ session, isLeaving, onHome }: { session: HostSession; isLeav
   }
   return (
     <>
-      <Room view={view} roomId={roomId} act={session.act} refusal={refusal} host={{ session, requests }} joinable={joinable}
+      <Room view={view} roomId={roomId} act={session.act} refusal={refusal} host={{ session, requests, isSolo }} joinable={joinable}
         notice={saved ? null : t('notSaved')} onLeave={() => setLeaving(true)} />
       {leaving && (
         <Dialog title={t('hostLeaveTitle')} onClose={() => setLeaving(false)}>
-          <p>{t('hostLeaveText')}</p>
+          <p>{t(!isSolo ? 'hostLeaveText' : saved ? 'soloLeaveText' : 'soloUnsaved')}</p>
           <button type="button" className="btn btn-main" onClick={() => setLeaving(false)}>{t('stay')}</button>
           {saved && <button type="button" className="btn btn-light" onClick={onHome}>{t('hostPause')}</button>}
           <button type="button" className="btn btn-danger" onClick={() => {
             session.end();
             onHome();
-          }}>{t('hostEnd')}</button>
+          }}>{t(isSolo ? 'soloEnd' : 'hostEnd')}</button>
         </Dialog>
       )}
     </>

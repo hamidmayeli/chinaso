@@ -29,7 +29,7 @@ export default function Home() {
   const [room] = useState(lastRoom);
   const [code, setCode] = useState('');
   const [isBad, setIsBad] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'/host' | '/host?bots' | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const joinButton = useRef<HTMLButtonElement>(null);
   // new here, as far as this phone knows
@@ -39,10 +39,11 @@ export default function Home() {
 
   // the code goes in the page's own query, like in a QR code
   const join = (roomId: string) => window.location.assign(joinUrl(roomId));
-  const openRoom = () => {
+  const open = (path: '/host' | '/host?bots') => {
     unlockAudio();
-    void navigate('/host', { state: { fromHome: true } });
+    void navigate(path, { state: { fromHome: true } });
   };
+  const start = (path: '/host' | '/host?bots') => (saved ? setAsking(path) : open(path));
   const card = 'flex items-center justify-between gap-3 rounded-[14px] bg-white px-4 py-3 text-start text-ink';
   const roomFirst = room !== null && room.at > (saved?.savedAt ?? 0);
   const arrow = <Icon path="M9 5l7 7-7 7" className="size-5.5 shrink-0 rtl:-scale-x-100" />;
@@ -85,21 +86,22 @@ export default function Home() {
         )}
         {roomFirst && rejoin}
         {saved && (
-          <button type="button" className={card} onClick={openRoom}>
+          <button type="button" className={card} onClick={() => open('/host')}>
             <span className="min-w-0">
-              <b>{t(saved.game ? 'resumeGame' : 'resumeLobby')}</b>
+              <b>{t(saved.game || saved.solo ? 'resumeGame' : 'resumeLobby')}</b>
               <span className="block text-[15px]">
                 {kindName(t, saved.kind)}{' · '}
                 {saved.game && saved.players.length > 1
                   ? t(saved.kind === 'chinaso' ? 'resumeHand' : 'resumeRound', { hand: saved.game.hand.number, names: list(saved.players.filter(p => !p.isHost).map(p => p.name)) })
-                  : t('resumeRoom', { code: showCode(saved.roomId) })}
+                  : saved.solo ? t('resumeBots') : t('resumeRoom', { code: showCode(saved.roomId) })}
               </span>
             </span>
             {arrow}
           </button>
         )}
         {!roomFirst && rejoin}
-        <button type="button" className="btn btn-main min-h-14 text-lg" onClick={() => (saved ? setAsking(true) : openRoom())}>{t('openRoom')}</button>
+        <button type="button" className="btn btn-main min-h-14 text-lg" onClick={() => start('/host')}>{t('openRoom')}</button>
+        <button type="button" className="btn btn-quiet" onClick={() => start('/host?bots')}>{t('playBots')}</button>
         <form className="flex flex-col gap-2" onSubmit={event => {
           event.preventDefault();
           const roomId = parseRoomCode(code);
@@ -141,15 +143,15 @@ export default function Home() {
         }} />
       )}
       {asking && (
-        <Dialog title={t('replaceTitle')} onClose={() => setAsking(false)}>
-          <p>{t('replaceText')}</p>
+        <Dialog title={t(asking === '/host' ? 'replaceTitle' : 'replaceBotsTitle')} onClose={() => setAsking(null)}>
+          <p>{t(saved?.solo ? 'replaceSoloText' : 'replaceText')}</p>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-light flex-1" onClick={() => setAsking(false)}>{t('cancel')}</button>
+            <button type="button" className="btn btn-light flex-1" onClick={() => setAsking(null)}>{t('cancel')}</button>
             <button type="button" className="btn btn-main flex-1" onClick={() => {
               forgetGame();
               setSaved(null);
-              openRoom();
-            }}>{t('openNew')}</button>
+              open(asking);
+            }}>{t(asking === '/host' ? 'openNew' : 'startNew')}</button>
           </div>
         </Dialog>
       )}

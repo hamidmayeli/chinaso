@@ -46,14 +46,14 @@ export default function Menu({ view, roomId, host, onLeave, onClose, joinable }:
     <Dialog title={t('menu')} onClose={onClose}>
       {view.game && (
         <>
-          <RoomCode roomId={roomId} />
-          {host && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
+          {!host?.isSolo && <RoomCode roomId={roomId} />}
+          {host && !host.isSolo && <HelpButton className="min-h-11 self-center px-3 text-[15px] font-semibold underline underline-offset-4" />}
           {!joinable && <p role="alert" className="text-[15px]">{t('notJoinable')}</p>}
           <section aria-label={t('players')}>
             <ul className="flex flex-col divide-y divide-mist">
               {view.players.filter(player => !gone.has(player.id)).map(player => (
                 <li key={player.id} className="flex min-h-11 items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate font-semibold"><bdi>{player.name}</bdi> {!player.online && <span className="font-normal">{t('offline')}</span>}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold"><bdi>{player.name}</bdi> {player.isBot && <span className="font-normal">{t('bot')}</span>} {!player.online && <span className="font-normal">{t('offline')}</span>}</span>
                   {host && !player.isHost && (
                     <button type="button" aria-label={t('removePlayer', { name: player.name })} className="min-h-11 px-2 text-sm font-bold text-pip" onClick={() => setRemoving(player.id)}>{t('remove')}</button>
                   )}

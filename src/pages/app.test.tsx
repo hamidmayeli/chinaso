@@ -462,3 +462,55 @@ describe('leaving as the host', () => {
     expect(screen.queryByText('Back to your room')).toBeNull();
   });
 });
+
+describe('playing with bots', () => {
+  const begin = async () => {
+    render(<StrictMode><App /></StrictMode>);
+    await tap('Play with bots');
+    await tap(/^Hokm/);
+    await user.type(screen.getByLabelText('Your name'), 'Zal');
+    await tap('Continue');
+    await see('You play against bots, also without internet.');
+  };
+
+  it('needs no room, and lets you choose the bots', async () => {
+    await begin();
+    expect(network().rooms).toEqual([]);
+    expect(screen.queryByRole('img', { name: /QR code/ })).toBeNull();
+    expect(screen.queryByText('Someone can\'t join?')).toBeNull();
+    expect(loadGame()!.players.map(player => player.name)).toEqual(['Zal', 'Rostam', 'Tahmineh', 'Sohrab']);
+    expect(screen.queryByRole('button', { name: 'Add a bot' })).toBeNull();
+    await tap('Remove Tahmineh');
+    await tap('Add a bot');
+    expect(loadGame()!.players.map(player => player.name)).toEqual(['Zal', 'Rostam', 'Sohrab', 'Tahmineh']);
+    await tap('Start the game');
+    await tap('Menu');
+    expect(screen.queryByText(/Room/)).toBeNull();
+    await tap('Pause or end the game');
+    await see(/The bots wait for you/);
+    await tap('Pause and keep the game');
+    await tap(/Resume your game/);
+    await screen.findByRole('button', { name: 'Menu' });
+  });
+
+  it('asks before a new game takes the place of a saved one', async () => {
+    await begin();
+    await tap('Menu');
+    await tap('Pause or end the game');
+    await tap('Pause and keep the game');
+    await see(/With bots/);
+    await tap('Play with bots');
+    await see('Your saved game with the bots will be lost.');
+    await tap('Start a new game');
+    await screen.findByLabelText('Your name');
+    expect(loadGame()).toBeNull();
+  });
+});
+
+it('adds bots to a room', async () => {
+  await openRoom();
+  await tap('Add a bot');
+  const ali = phoneOf('Ali');
+  expect(viewOf(ali).players.map(player => player.name)).toEqual(['Sara', 'Rostam', 'Ali']);
+  expect(screen.getAllByText('bot')).toHaveLength(1);
+});

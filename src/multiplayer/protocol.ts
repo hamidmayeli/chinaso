@@ -6,7 +6,7 @@ import { tableRefusals } from '../games/table';
 /** Raise this when phones with different versions of the game could no longer understand each other. */
 export const PROTOCOL = 3;
 
-export type PublicPlayer = { id: Seat; name: string; online: boolean; isHost: boolean };
+export type PublicPlayer = { id: Seat; name: string; online: boolean; isHost: boolean; isBot?: boolean };
 
 /** Everything one player may know. This is all that is ever sent to their phone. */
 export type RoomView<K extends GameKind = GameKind> = { [Kind in K]: ViewOf<Kind> }[K];
