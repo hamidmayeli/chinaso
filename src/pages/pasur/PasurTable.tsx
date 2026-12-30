@@ -4,7 +4,7 @@ import SideNames from '../../components/SideNames';
 import { playFanfare, playYourTurn } from '../../components/sounds';
 import { SuitIcon } from '../../components/Suit';
 import { Bottom, Header, Screen } from '../../components/ui';
-import type { CardId } from '../../game/cards';
+import type { CardId } from '../../games/cards';
 import { choices, type PasurView } from '../../games/pasur/engine';
 import { inOrder } from '../../games/table';
 import { useLanguage } from '../../i18n/useLanguage';

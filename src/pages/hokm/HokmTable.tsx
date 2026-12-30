@@ -4,7 +4,7 @@ import SideNames from '../../components/SideNames';
 import { playYourTurn } from '../../components/sounds';
 import { Crown } from '../../components/Suit';
 import { Bottom, Header, Screen } from '../../components/ui';
-import type { CardId } from '../../game/cards';
+import type { CardId } from '../../games/cards';
 import type { HokmView } from '../../games/hokm/engine';
 import { useLanguage } from '../../i18n/useLanguage';
 import { nameOf, type PlayProps } from '../game/types';

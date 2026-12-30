@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { cardsNamed } from '../game/cards';
-import type { HandRule } from '../game/hands';
-import { readAs } from '../game/sets';
+import { cardsNamed } from '../games/cards';
+import type { HandRule } from '../games/chinaso/hands';
+import { readAs } from '../games/chinaso/sets';
 import { exampleTexts, rightSets, wrongSets } from '../i18n/examples';
 import { useLanguage } from '../i18n/useLanguage';
 import { CardFace, MeldCards } from './Card';

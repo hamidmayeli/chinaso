@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cardsNamed } from '../game/cards';
+import { cardsNamed } from '../games/cards';
 import { KINDS, RULES, type GameKind } from '../games/registry';
 import type { TextKey } from '../i18n/en';
 import { useLanguage } from '../i18n/useLanguage';

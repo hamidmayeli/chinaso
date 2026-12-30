@@ -1,4 +1,4 @@
-import type { CardId, Suit } from '../../game/cards';
+import type { CardId, Suit } from '../../games/cards';
 import { suitOf, type Play } from '../../games/tricks';
 import type { Translate } from '../../i18n/format';
 

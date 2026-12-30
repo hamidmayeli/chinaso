@@ -4,7 +4,7 @@ import PlayCard from '../../components/PlayCard';
 import ReadyName from '../../components/ReadyName';
 import { SuitIcon } from '../../components/Suit';
 import { Bottom, Header, Screen } from '../../components/ui';
-import { cardNamed } from '../../game/cards';
+import { cardNamed } from '../../games/cards';
 import type { Count } from '../../games/pasur/engine';
 import { useLanguage } from '../../i18n/useLanguage';
 import ScoresButtons from '../game/ScoresButtons';

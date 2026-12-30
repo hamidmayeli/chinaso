@@ -1,4 +1,4 @@
-import { cardOf, type CardId } from '../game/cards';
+import { cardOf, type CardId } from '../games/cards';
 import { en, type TextKey } from './en';
 import { fa } from './fa';
 

@@ -1,4 +1,4 @@
-import type { Suit } from '../game/cards';
+import type { Suit } from '../games/cards';
 import type { GameKind } from '../games/registry';
 import type { TextKey } from '../i18n/en';
 import type { Translate } from '../i18n/format';

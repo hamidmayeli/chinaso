@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { SUITS } from '../game/cards';
+import { SUITS } from '../games/cards';
 import { playFanfare } from './sounds';
 import { isRed } from './names';
 import { SuitIcon } from './Suit';

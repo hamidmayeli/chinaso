@@ -1,6 +1,6 @@
-import type { Random } from '../game/deal';
+import type { Random } from '../games/deal';
 
-export { cardNamed as c, cardsNamed as cs } from '../game/cards';
+export { cardNamed as c, cardsNamed as cs } from '../games/cards';
 
 /** The same "random" numbers every time. */
 export function seeded(seed: number): Random {

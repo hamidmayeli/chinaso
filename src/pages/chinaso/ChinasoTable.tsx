@@ -4,10 +4,10 @@ import { CardFace } from '../../components/Card';
 import { HandExample } from '../../components/Examples';
 import { Bottom, Dialog, Header, Icon, Screen } from '../../components/ui';
 import { useSecondsLeft } from '../../components/useSecondsLeft';
-import type { CardId } from '../../game/cards';
-import { hasRequiredSets, missingSets, type TableSet } from '../../game/engine';
-import { addGroup, fitsGroup, groupMeld, looseCards, moveCard, removeGroup, sortLayout, type Group } from '../../game/layout';
-import { placements, readings, type End } from '../../game/sets';
+import type { CardId } from '../../games/cards';
+import { hasRequiredSets, missingSets, type TableSet } from '../../games/chinaso/engine';
+import { addGroup, fitsGroup, groupMeld, looseCards, moveCard, removeGroup, sortLayout, type Group } from '../../games/chinaso/layout';
+import { placements, readings, type End } from '../../games/chinaso/sets';
 import type { TextKey } from '../../i18n/en';
 import { handNeed } from '../../i18n/format';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -18,13 +18,13 @@ import Piles from './Piles';
 import Players from './Players';
 import { EndDialog, LayDownDialog, UndoDialog, type EndOption } from './PlayDialogs';
 import TableSets from './TableSets';
-import { nameOf, type PlayProps } from './types';
+import { nameOf, type PlayProps } from '../game/types';
 import { useCardMotion } from './useCardMotion';
 import { useLayout } from './useLayout';
 
 type Asking = { options: EndOption[]; pick: (end: End) => void; moment: string | null }; // moment: only while the turn is there
 
-export default function Table({ view, game, act, host, onMenu, practice }: PlayProps & {
+export default function ChinasoTable({ view, game, act, host, onMenu, practice }: PlayProps & {
   onMenu?: () => void;
   /** In a lesson: follows what the player picks and groups, and nothing is kept. */
   practice?: (picked: CardId[], groups: CardId[][]) => void;

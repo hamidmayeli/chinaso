@@ -1,5 +1,5 @@
-import { cardOf, SUITS, type CardId, type Suit } from '../../game/cards';
-import { shuffle, type Random } from '../../game/deal';
+import { cardOf, SUITS, type CardId, type Suit } from '../cards';
+import { shuffle, type Random } from '../deal';
 import { isInteger, type Context, type Rules, type Seat, type SystemAction } from '../rules';
 import {
   AUTO_AFTER, changeCopy, check, inOrder, isAuto, isReady, leave, log, newTable, nextSeat, sideOf, sidesOf, type TableEvent, type TableState,

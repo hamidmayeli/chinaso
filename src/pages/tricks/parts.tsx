@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { isRed } from '../../components/names';
 import { SuitIcon } from '../../components/Suit';
-import { SUITS, type Suit } from '../../game/cards';
+import { SUITS, type Suit } from '../../games/cards';
 import { useLanguage } from '../../i18n/useLanguage';
 
 export function TrumpBadge({ suit }: { suit: Suit }) {

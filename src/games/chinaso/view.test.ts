@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../test/cards';
-import { act, botAction, newGame, system } from '../test/games';
-import { shuffle } from './deal';
+import { c, cs, seeded } from '../../test/cards';
+import { act, botAction, newGame, now, system } from '../../test/games';
+import { shuffle } from '../deal';
 import type { Game, Seat } from './engine';
 import { viewFor } from './view';
 
@@ -45,5 +45,33 @@ describe('what a player may see', () => {
     const next = act(game, me, { type: 'claim', offer: offer!.id, want: true });
     expect(viewFor(next, me, 0).offer).toMatchObject({ canClaim: true, answer: true });
     expect(viewFor(next, other, 0)).toEqual(viewFor(game, other, 0));
+  });
+
+  it('shows everyone\'s cards once the hand is over, and not before', () => {
+    let game = newGame(3);
+    const { turn } = game.hand;
+    const [me, other] = game.seats.filter(seat => seat !== turn.seat);
+    expect(viewFor(game, me, 0).shown).toBeNull();
+    // everyone else leaves in the middle of a hand
+    const alone = system(system(game, { type: 'remove', seat: turn.seat }), { type: 'remove', seat: other });
+    expect(alone.phase).toBe('over');
+    expect(viewFor(alone, me, 0).shown).toBeNull();
+
+    const last = c('KD');
+    game.hand = { ...game.hand, offer: null, down: [...game.seats], turn: { ...turn, drawn: { card: last, from: 'deck' } } };
+    game.hand.hands = { [turn.seat]: [last], [me]: cs('7H 7S 7C 2D'), [other]: cs('9S') };
+    game = act(game, turn.seat, { type: 'discard', ...now(game), card: last });
+    for (const you of game.seats) {
+      const { shown } = viewFor(game, you, 0);
+      expect(shown![me].loose).toEqual(cs('2D'));
+      expect(shown![me].sets).toHaveLength(1);
+      expect(shown![other]).toEqual({ sets: [], loose: cs('9S') });
+    }
+    // someone who leaves now has shown their cards already
+    expect(viewFor(system(game, { type: 'remove', seat: me }), other, 0).shown![me].loose).toEqual(cs('2D'));
+    // a score screen that was saved before the cards were kept
+    delete game.hand.shown;
+    expect(viewFor(game, me, 0).shown).toBeNull();
+    expect(viewFor(system(game, { type: 'nextHand' }), me, 0).shown).toBeNull();
   });
 });

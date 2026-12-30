@@ -1,5 +1,5 @@
 import { useLanguage } from '../../i18n/useLanguage';
-import { nameOf, type PlayProps } from './types';
+import { nameOf, type PlayProps } from '../game/types';
 
 /** Who is at the table, with the current player lit up. */
 export default function Players({ view, game }: Pick<PlayProps, 'view' | 'game'>) {

@@ -1,4 +1,4 @@
-import { chinasoBot } from '../game/bot';
+import { chinasoBot } from './chinaso/bot';
 import type { Bot } from './bot';
 import { hokmBot } from './hokm/bot';
 import { pasurBot } from './pasur/bot';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { CardId } from '../game/cards';
-import { shuffle } from '../game/deal';
-import type { Game } from '../game/engine';
+import type { CardId } from './cards';
+import { shuffle } from './deal';
+import type { Game } from './chinaso/engine';
 import { seeded } from '../test/cards';
 import { bestOnAverage, shareOut } from './bot';
 import { botOf } from './bots';

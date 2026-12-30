@@ -1,7 +1,7 @@
 import { CardFace } from '../../components/Card';
 import { useSecondsLeft } from '../../components/useSecondsLeft';
 import { useLanguage } from '../../i18n/useLanguage';
-import { nameOf, type PlayProps } from './types';
+import { nameOf, type PlayProps } from '../game/types';
 
 /** Asks whether you want a discard outside your turn. */
 export default function Claim({ view, offer, turn, isOpen, onChange, onAnswer }: {

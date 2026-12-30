@@ -1,4 +1,4 @@
-import { cardsNamed } from '../game/cards';
+import { cardsNamed } from '../games/cards';
 import { exampleTricks, hokmExamples } from '../i18n/hokmRules';
 import { useLanguage } from '../i18n/useLanguage';
 import PlayCard from './PlayCard';

@@ -1,5 +1,5 @@
-import { cardOf, type CardId } from '../game/cards';
-import { jokerRank, type Meld } from '../game/sets';
+import { cardOf, type CardId } from '../games/cards';
+import { jokerRank, type Meld } from '../games/chinaso/sets';
 import { letterOf } from './names';
 import { SuitIcon } from './Suit';
 
@@ -21,10 +21,10 @@ export function CardFace({ id, standsFor = null, spot, className = '' }: { id: C
 
 const WIDEST_SET = 330;
 
-/** A set's cards in a row. Straights run from low to high, left to right, in every language. */
-export function MeldCards({ meld, width = 34 }: { meld: Meld; width?: number }) {
+/** A set's cards in a row, together no wider than `room`. Straights run from low to high, left to right, in every language. */
+export function MeldCards({ meld, width = 34, room = WIDEST_SET }: { meld: Meld; width?: number; room?: number }) {
   const rank = jokerRank(meld);
-  const fitting = Math.min(width, Math.floor(WIDEST_SET / meld.cards.length) - 2);
+  const fitting = Math.min(width, Math.floor(room / meld.cards.length) - 2);
   return (
     <span dir="ltr" className="flex gap-0.5">
       {meld.cards.map(id => (

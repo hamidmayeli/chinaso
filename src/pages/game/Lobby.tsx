@@ -4,7 +4,7 @@ import GamePicker from '../../components/GamePicker';
 import { kindName, newBots } from '../../components/names';
 import RoomCode from '../../components/RoomCode';
 import { Bottom, Dialog, Header, Icon, Screen } from '../../components/ui';
-import { decksFor } from '../../game/cards';
+import { decksFor } from '../../games/cards';
 import { RULES } from '../../games/registry';
 import { SCREENS } from '../screens';
 import { useLanguage } from '../../i18n/useLanguage';

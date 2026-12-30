@@ -1,7 +1,7 @@
-import { cardNamed as c, cardsNamed as cs, type CardId } from '../game/cards';
-import { startGame, type Game, type Offer, type Seat } from '../game/engine';
+import { cardNamed as c, cardsNamed as cs, type CardId } from '../games/cards';
+import { startGame, type Game, type Offer, type Seat } from '../games/chinaso/engine';
 import { secureRandom } from '../multiplayer/random';
-import { readAs } from '../game/sets';
+import { readAs } from '../games/chinaso/sets';
 import { KINDS, type GameKind } from '../games/registry';
 import { hokmLessons } from './hokmLessons';
 import { shelemLessons } from './shelemLessons';

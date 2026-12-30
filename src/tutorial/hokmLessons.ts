@@ -1,5 +1,5 @@
-import { cardNamed as c, cardsNamed as cs, type Suit } from '../game/cards';
-import { shuffle } from '../game/deal';
+import { cardNamed as c, cardsNamed as cs, type Suit } from '../games/cards';
+import { shuffle } from '../games/deal';
 import { hokm, type HokmGame, type HokmStage } from '../games/hokm/engine';
 import { secureRandom } from '../multiplayer/random';
 import { ME, pick, type Round } from './round';

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react';
-import type { CardId } from '../game/cards';
+import type { CardId } from '../games/cards';
 import { cardName, formatNumber, listNames, localDigits, rankName, translate, type Language, type Translate } from './format';
 
 export const LanguageContext = createContext<{ language: Language; setLanguage(language: Language): void }>({

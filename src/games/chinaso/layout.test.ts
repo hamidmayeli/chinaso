@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { c, cs } from '../test/cards';
+import { c, cs } from '../../test/cards';
 import { addGroup, emptyLayout, follow, groupMeld, loadLayout, looseCards, moveCard, removeGroup, saveLayout, sortLayout } from './layout';
 
 const start = follow(emptyLayout, cs('KD 7H * 2C 7S KS 7C'));

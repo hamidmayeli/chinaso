@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { addGhost, copyOf, isStill } from '../../components/flight';
-import type { GameEvent } from '../../game/engine';
-import type { GameView } from '../../game/view';
+import type { GameEvent } from '../../games/chinaso/engine';
+import type { GameView } from '../../games/chinaso/view';
 
 const FLIGHT = 650;
 const STAGGER = 250; // between events that arrive together

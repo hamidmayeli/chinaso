@@ -1,4 +1,4 @@
-import type { CardId } from '../game/cards';
+import type { CardId } from '../games/cards';
 import type { GameKind, Games } from '../games/registry';
 import type { Seat } from '../games/rules';
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Suit } from '../game/cards';
+import type { Suit } from '../games/cards';
 
 const symbols: Record<Suit | 'joker', ReactNode> = {
   hearts: <path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z" />,

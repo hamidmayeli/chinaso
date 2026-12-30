@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChinasoExample, DiscardExample, HandExample, JokerExample, PointsExample, SetExamples } from '../components/Examples';
 import { HokmPoints, PickExample, SeatsExample, TrickExamples } from '../components/TrickExamples';
-import { HANDS } from '../game/hands';
+import { HANDS } from '../games/chinaso/hands';
 import type { GameKind } from '../games/registry';
 import { handNeed } from '../i18n/format';
 import { rules } from '../i18n/rules';

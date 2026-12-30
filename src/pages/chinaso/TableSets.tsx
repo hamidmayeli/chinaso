@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { MeldCards } from '../../components/Card';
 import { useMeldName } from '../../components/useMeldName';
-import type { CardId } from '../../game/cards';
-import type { TableSet } from '../../game/engine';
-import { placements } from '../../game/sets';
+import type { CardId } from '../../games/cards';
+import type { TableSet } from '../../games/chinaso/engine';
+import { placements } from '../../games/chinaso/sets';
 import { useLanguage } from '../../i18n/useLanguage';
-import { nameOf, type PlayProps } from './types';
+import { nameOf, type PlayProps } from '../game/types';
 
 /** Everyone's sets. With a card picked, the sets that it fits light up and move to the top. */
 export default function TableSets({ view, game, picked, canHide, onPlay }: Pick<PlayProps, 'view' | 'game'> & {

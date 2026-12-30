@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlayerAction } from '../game/engine';
-import type { GameView } from '../game/view';
+import type { PlayerAction } from '../games/chinaso/engine';
+import type { GameView } from '../games/chinaso/view';
 import { createFakeNetwork, settle } from '../test/fakeNetwork';
 import { createGuestSession, lastRoom, savedName } from './guestSession';
 import { createHostSession, DROP_GRACE, SKIP_AFTER, type HostSession } from './hostSession';

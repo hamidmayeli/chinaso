@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import type { GameKind, Games } from '../games/registry';
-import ChinasoOptions from './game/ChinasoOptions';
-import ChinasoScores from './game/Scores';
-import ChinasoTable from './game/Table';
-import type { CardId } from '../game/cards';
+import ChinasoOptions from './chinaso/ChinasoOptions';
+import ChinasoScores from './chinaso/ChinasoScores';
+import ChinasoTable from './chinaso/ChinasoTable';
+import type { CardId } from '../games/cards';
 import type { AnyAction } from '../games/registry';
 import type { PlayProps, RoomProps } from './game/types';
 import HokmOptions from './hokm/HokmOptions';

@@ -1,4 +1,4 @@
-import { cardOf, SUITS, type CardId } from './cards';
+import { cardOf, SUITS, type CardId } from '../cards';
 import { readAs, readings, type End, type Meld } from './sets';
 
 /** How a player arranges their own hand. It stays on their phone. */

@@ -1,4 +1,4 @@
-import { cardOf, isJoker, type CardId, type Suit } from './cards';
+import { cardOf, isJoker, type CardId, type Suit } from '../cards';
 
 /** Three or more cards of one rank. */
 export type Trio = { kind: 'trio'; rank: number; cards: CardId[] };

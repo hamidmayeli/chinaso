@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardId, Suit } from '../../game/cards';
+import type { CardId, Suit } from '../cards';
 import { c, cs, seeded } from '../../test/cards';
 import { exampleBid, exampleScores } from '../../i18n/shelemRules';
 import type { Context, SystemAction } from '../rules';

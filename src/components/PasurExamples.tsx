@@ -1,4 +1,4 @@
-import { cardsNamed } from '../game/cards';
+import { cardsNamed } from '../games/cards';
 import { exampleSurs, exampleTakes, pasurExamples } from '../i18n/pasurRules';
 import { useLanguage } from '../i18n/useLanguage';
 import PlayCard from './PlayCard';

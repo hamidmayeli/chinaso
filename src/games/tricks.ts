@@ -1,4 +1,4 @@
-import { cardOf, DECK_SIZE, SUITS, type CardId, type Suit } from '../game/cards';
+import { cardOf, DECK_SIZE, SUITS, type CardId, type Suit } from './cards';
 import type { Seat } from './rules';
 
 export type Play = { seat: Seat; card: CardId };

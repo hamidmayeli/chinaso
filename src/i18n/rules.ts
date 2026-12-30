@@ -11,7 +11,7 @@ export const rules: Record<Language, RulesSection[]> = {
     { id: 'goal', title: 'The goal', points: [
       'There are seven hands. Whoever has the fewest points after the last one wins.',
       'An express game has five: it leaves out hands 4 and 5.',
-      'Get rid of your cards early: the cards you still hold when someone goes out count against you.',
+      'Get rid of your cards early: the cards you still hold when someone goes out count against you, unless they form sets.',
     ] },
     { id: 'sets', title: 'Sets', points: [
       'A three-of-a-kind is three or more cards of the same rank, in any suits.',
@@ -37,12 +37,14 @@ export const rules: Record<Language, RulesSection[]> = {
     ] },
     { id: 'goingOut', title: 'Going out', points: [
       'The hand is over when someone has no cards left. A final discard is allowed, but not needed.',
-      'It also ends when there are no cards left to draw. Then everyone gets the points in their hand.',
+      'It also ends when there are no cards left to draw. Then everyone gets points for the cards they still hold.',
       'Chinaso! If you go out in the same turn as you first lay down, and nobody had laid down before you, everyone\'s points for that hand double.',
     ] },
     { id: 'points', title: 'Points', points: [
       'Cards 2 to 10 count as their number. Jacks, queens and kings are 10, aces 20, and jokers 50.',
       'Whoever goes out gets 0.',
+      'Cards left in your hand that form a three-of-a-kind or a straight are free, also if this hand doesn\'t require that set. A joker may be in it, one in each set.',
+      'With 2, 2, 2, ace and 3, for example, the ace, 2 and 3 can be a straight if they are of one suit. Then only the other two 2s count: 4 points. The app always finds what costs you the least, and shows everyone\'s cards.',
     ] },
     { id: 'away', title: 'If someone is away', points: [
       'The game waits 30 seconds for an offline player, then skips their turn. If they had already drawn, a card is discarded for them. After three missed turns in a row they are out of the game.',
@@ -53,7 +55,7 @@ export const rules: Record<Language, RulesSection[]> = {
     { id: 'goal', title: 'هدف بازی', points: [
       'بازی هفت دست دارد. هر کس بعد از دست آخر کمترین امتیاز را داشته باشد برنده است.',
       'بازی کوتاه پنج دست دارد: دست‌های ۴ و ۵ را ندارد.',
-      'زود از دست کارت‌هایت خلاص شو: وقتی کسی کارت‌هایش را تمام کند، کارت‌های مانده در دستت به امتیازت اضافه می‌شود.',
+      'زود از دست کارت‌هایت خلاص شو: وقتی کسی کارت‌هایش را تمام کند، کارت‌های مانده در دستت به امتیازت اضافه می‌شود، مگر اینکه گروه باشند.',
     ] },
     { id: 'sets', title: 'گروه‌ها', points: [
       'سه‌تایی یعنی سه کارت یا بیشتر با یک عدد، از هر خالی.',
@@ -85,6 +87,8 @@ export const rules: Record<Language, RulesSection[]> = {
     { id: 'points', title: 'امتیازها', points: [
       'کارت‌های ۲ تا ۱۰ به اندازهٔ عددشان امتیاز دارند. سرباز، بی‌بی و شاه ۱۰، آس ۲۰ و جوکر ۵۰ امتیاز دارد.',
       'کسی که کارت‌هایش را تمام کند ۰ می‌گیرد.',
+      'کارت‌های مانده در دستت که سه‌تایی یا ردیف باشند حساب نمی‌شوند، حتی اگر این دست آن گروه را نخواهد. جوکر هم می‌تواند در آن‌ها باشد، در هر گروه یکی.',
+      'مثلاً با ۲، ۲، ۲، آس و ۳، اگر آس و ۲ و ۳ از یک خال باشند ردیف می‌شوند. آن وقت فقط دو تا ۲ دیگر حساب می‌شود: ۴ امتیاز. برنامه همیشه کم‌ترین امتیاز را برایت پیدا می‌کند و کارت‌های همه را نشان می‌دهد.',
     ] },
     { id: 'away', title: 'اگر کسی نباشد', points: [
       'بازی ۳۰ ثانیه منتظر بازیکن آفلاین می‌ماند و بعد از نوبتش می‌گذرد. اگر کارت برداشته باشد، یک کارت به جایش انداخته می‌شود. بعد از سه نوبت پشت سر هم، از بازی بیرون می‌رود.',

@@ -1,6 +1,7 @@
-import type { Bot } from '../games/bot';
-import { cardOf, isJoker, points, type CardId } from './cards';
+import type { Bot } from '../bot';
+import { cardOf, isJoker, points, type CardId } from '../cards';
 import { HANDS } from './hands';
+import { cheapestDiscard } from './leftover';
 import { placements, readings } from './sets';
 import type { Game, PlayerAction } from './engine';
 import { viewFor, type GameView } from './view';
@@ -172,14 +173,13 @@ export const chinasoBot: Bot<Game, PlayerAction> = (game, you) => {
   const mayGo = cards.filter(card => card !== turn.keep);
   const loose = mayGo.filter(card => !isJoker(card));
   const pool = loose.length > 0 ? loose : mayGo;
-  const byPoints = (a: CardId, b: CardId) => points(b) - points(a);
-  if (me.down) return { type: 'discard', ...at, card: [...pool].sort(byPoints)[0] };
-  // whatever keeps the sets closest, then what leaves the most chances, then the most points
-  const shown = count([...view.table.flatMap(({ meld }) => meld.cards), ...(view.topDiscard === null ? [] : [view.topDiscard])]).counts;
   const without = (card: CardId) => cards.filter(other => other !== card);
+  if (me.down) return { type: 'discard', ...at, card: cheapestDiscard(cards, pool) };
+  // whatever keeps the sets closest, then what leaves the most chances, then the fewest points
+  const shown = count([...view.table.flatMap(({ meld }) => meld.cards), ...(view.topDiscard === null ? [] : [view.topDiscard])]).counts;
   const rated = pool.map(card => ({ card, distance: distanceOf(without(card), need) }));
   const closest = Math.min(...rated.map(({ distance }) => distance));
   const equal = rated.filter(({ distance }) => distance === closest).map(({ card }) => ({ card, chances: helpers(without(card), need, view.hand.decks, shown) }));
-  const [{ card }] = equal.sort((a, b) => b.chances - a.chances || byPoints(a.card, b.card));
-  return { type: 'discard', ...at, card };
+  const most = Math.max(...equal.map(({ chances }) => chances));
+  return { type: 'discard', ...at, card: cheapestDiscard(cards, equal.filter(({ chances }) => chances === most).map(({ card }) => card)) };
 };

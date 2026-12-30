@@ -1,4 +1,4 @@
-import type { GameEvent } from '../../game/engine';
+import type { GameEvent } from '../../games/chinaso/engine';
 import type { TextKey } from '../../i18n/en';
 import type { useLanguage } from '../../i18n/useLanguage';
 

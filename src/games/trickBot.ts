@@ -1,4 +1,4 @@
-import { SUITS, type CardId, type Suit } from '../game/cards';
+import { SUITS, type CardId, type Suit } from './cards';
 import type { Seat } from './rules';
 import { suitOf, type Play } from './tricks';
 

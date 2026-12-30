@@ -1,7 +1,8 @@
-import { decksFor, sumPoints, type CardId } from './cards';
-import type { Context, Seat, SystemAction } from '../games/rules';
-import { deal, shuffle, type Random } from './deal';
+import { decksFor, type CardId } from '../cards';
+import type { Context, Seat, SystemAction } from '../rules';
+import { deal, shuffle, type Random } from '../deal';
 import { HANDS, schedule } from './hands';
+import { cheapestDiscard, leftover, type Leftover } from './leftover';
 import { placements, readAs, type End, type Meld } from './sets';
 
 export type Options = {
@@ -57,6 +58,8 @@ export type Hand = {
   offer: Offer | null;
   dryTurns: number; // turns in a row without a card to draw
   undo?: Undo | null;
+  /** What everyone still held, once the hand is over. */
+  shown?: Record<Seat, Leftover>;
 };
 
 export type Result = { hand: number; winner: Seat | null; chinaso: boolean; points: Record<Seat, number> };
@@ -510,8 +513,13 @@ function endHand(game: Game, winner: Seat | null, chinaso: boolean) {
   const { hand } = game;
   hand.offer = null;
   hand.undo = null;
-  const points = Object.fromEntries(activeSeats(game).map(seat =>
-    [seat, seat === winner ? 0 : sumPoints(hand.hands[seat]) * (chinaso ? 2 : 1)]));
+  const points: Result['points'] = {};
+  hand.shown = {};
+  for (const seat of activeSeats(game)) {
+    const { sets, loose, points: left } = leftover(hand.hands[seat]);
+    hand.shown[seat] = { sets, loose };
+    points[seat] = left * (chinaso ? 2 : 1);
+  }
   game.results.push({ hand: hand.number, winner, chinaso, points });
   game.ready = [];
   game.phase = game.results.length === schedule(game.options.express).length ? 'over' : 'scores';
@@ -525,14 +533,9 @@ function skipTurn(game: Game, context: Context) {
   // the player isn't there to end the turn, so nobody can wait for an answer any longer
   settleNow(game, context);
   const mine = hand.hands[seat];
-  const worst = [...mine].sort((a, b) => autoDiscardValue(b) - autoDiscardValue(a))[0];
-  discard(game, mine.includes(drawn.card) ? drawn.card : worst);
+  discard(game, mine.includes(drawn.card) ? drawn.card : cheapestDiscard(mine));
 }
 const settleNow = (game: Game, context: Context) => settle(game, { ...context, now: Infinity, online: () => false });
-const autoDiscardValue = (card: CardId) => {
-  const value = sumPoints([card]);
-  return value === 50 ? 0 : value; // jokers go last
-};
 
 /** The player's sets stay on the table, and their hand is put aside until the next deal. */
 function remove(game: Game, seat: Seat, context: Context): boolean {

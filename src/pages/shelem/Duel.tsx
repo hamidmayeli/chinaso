@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import PlayCard from '../../components/PlayCard';
 import { Crown } from '../../components/Suit';
-import type { CardId } from '../../game/cards';
+import type { CardId } from '../../games/cards';
 import { groundOf, ownerOf, type Place, type ShelemView } from '../../games/shelem/engine';
 import type { Seat } from '../../games/rules';
 import type { PullProps } from '../tricks/usePull';

@@ -1,7 +1,7 @@
-import { cardOf, isJoker, type CardId } from '../game/cards';
-import { apply, canDrawFromDeck, canTakeDiscard, mayClaim, mustKeep, startGame, type Context, type Game, type Options, type PlayerAction, type Refusal, type Seat, type SystemAction } from '../game/engine';
-import { HANDS } from '../game/hands';
-import { placements, readings, type End } from '../game/sets';
+import { cardOf, isJoker, type CardId } from '../games/cards';
+import { apply, canDrawFromDeck, canTakeDiscard, mayClaim, mustKeep, startGame, type Context, type Game, type Options, type PlayerAction, type Refusal, type Seat, type SystemAction } from '../games/chinaso/engine';
+import { HANDS } from '../games/chinaso/hands';
+import { placements, readings, type End } from '../games/chinaso/sets';
 import { seeded } from './cards';
 
 export const context = (changes: Partial<Context> = {}): Context =>

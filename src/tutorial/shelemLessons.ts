@@ -1,5 +1,5 @@
-import { cardNamed as c, cardsNamed as cs, type CardId } from '../game/cards';
-import { shuffle } from '../game/deal';
+import { cardNamed as c, cardsNamed as cs, type CardId } from '../games/cards';
+import { shuffle } from '../games/deal';
 import { ownerOf, shelem, type ShelemGame, type ShelemHand } from '../games/shelem/engine';
 import { secureRandom } from '../multiplayer/random';
 import { ME, pick, type Round } from './round';

@@ -1,4 +1,4 @@
-import { SUITS, type CardId, type Suit } from '../../game/cards';
+import { SUITS, type CardId, type Suit } from '../cards';
 import { bestOnAverage, quickRandom, shareOut, type Bot } from '../bot';
 import type { Seat } from '../rules';
 import { nextSeat, sideOf, sidesOf } from '../table';

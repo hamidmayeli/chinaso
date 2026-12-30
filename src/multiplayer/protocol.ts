@@ -1,4 +1,4 @@
-import { refusals } from '../game/engine';
+import { refusals } from '../games/chinaso/engine';
 import { rulesOf, type AnyAction, type GameKind, type Games } from '../games/registry';
 import { isInteger, type Seat } from '../games/rules';
 import { tableRefusals } from '../games/table';

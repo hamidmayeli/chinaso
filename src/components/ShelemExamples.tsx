@@ -1,4 +1,4 @@
-import { cardsNamed } from '../game/cards';
+import { cardsNamed } from '../games/cards';
 import { exampleBid, exampleScores, shelemExamples } from '../i18n/shelemRules';
 import { useLanguage } from '../i18n/useLanguage';
 import PlayCard from './PlayCard';

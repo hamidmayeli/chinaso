@@ -2,11 +2,11 @@ import { CardFace, MeldCards } from '../../components/Card';
 import { Dialog } from '../../components/ui';
 import { useSecondsLeft } from '../../components/useSecondsLeft';
 import { useMeldName } from '../../components/useMeldName';
-import { cardOf, isJoker, type CardId } from '../../game/cards';
-import { groupMeld, type Group } from '../../game/layout';
-import type { End, Meld } from '../../game/sets';
+import { cardOf, isJoker, type CardId } from '../../games/cards';
+import { groupMeld, type Group } from '../../games/chinaso/layout';
+import type { End, Meld } from '../../games/chinaso/sets';
 import { useLanguage } from '../../i18n/useLanguage';
-import { nameOf, type PlayProps } from './types';
+import { nameOf, type PlayProps } from '../game/types';
 
 export type EndOption = { end: End; meld: Meld };
 

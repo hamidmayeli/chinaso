@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { CardId } from '../../game/cards';
-import { emptyLayout, follow, loadLayout, saveLayout, type Layout } from '../../game/layout';
+import type { CardId } from '../../games/cards';
+import { emptyLayout, follow, loadLayout, saveLayout, type Layout } from '../../games/chinaso/layout';
 
 /** How this player arranged their hand, kept up to date with the cards the host says they have. `isKept`: also after a reload. */
 export function useLayout(seat: string, cards: CardId[], hand: number, isKept: boolean) {

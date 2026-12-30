@@ -1,4 +1,4 @@
-import type { Random } from '../game/deal';
+import type { Random } from './deal';
 
 /** A player's ID. */
 export type Seat = string;

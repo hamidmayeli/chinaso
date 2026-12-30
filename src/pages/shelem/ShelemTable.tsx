@@ -3,7 +3,7 @@ import SideNames from '../../components/SideNames';
 import { playYourTurn } from '../../components/sounds';
 import { Crown } from '../../components/Suit';
 import { Bottom, Dialog, Header, Icon, Screen } from '../../components/ui';
-import type { CardId, Suit } from '../../game/cards';
+import type { CardId, Suit } from '../../games/cards';
 import { ownerOf, type Bid, type Place, type ShelemView } from '../../games/shelem/engine';
 import { suitOf } from '../../games/tricks';
 import type { Translate } from '../../i18n/format';

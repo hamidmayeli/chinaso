@@ -1,8 +1,8 @@
 import { CardFace, MeldCards } from '../../components/Card';
 import { Choice, Icon } from '../../components/ui';
 import { useMeldName } from '../../components/useMeldName';
-import type { CardId } from '../../game/cards';
-import { fitsGroup, groupMeld, looseCards, type Group, type Layout } from '../../game/layout';
+import type { CardId } from '../../games/cards';
+import { fitsGroup, groupMeld, looseCards, type Group, type Layout } from '../../games/chinaso/layout';
 import { useLanguage } from '../../i18n/useLanguage';
 
 /** The groups made so far, waiting to be laid down. */

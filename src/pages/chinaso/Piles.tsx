@@ -1,6 +1,6 @@
 import { CardFace } from '../../components/Card';
 import { useLanguage } from '../../i18n/useLanguage';
-import { nameOf, type PlayProps } from './types';
+import { nameOf, type PlayProps } from '../game/types';
 
 /** The deck and the discard pile. They are buttons while you have to draw. */
 export default function Piles({ view, game, onDraw }: Pick<PlayProps, 'view' | 'game'> & { onDraw: ((from: 'deck' | 'discard') => void) | null }) {

@@ -1,5 +1,5 @@
-import { cardOf } from '../game/cards';
-import { jokerRank, type Meld } from '../game/sets';
+import { cardOf } from '../games/cards';
+import { jokerRank, type Meld } from '../games/chinaso/sets';
 import { useLanguage } from '../i18n/useLanguage';
 
 /** Reads a set out loud, for screen readers. */

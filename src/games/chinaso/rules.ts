@@ -1,8 +1,8 @@
-import { apply, refusals, startGame, type Game, type Options, type PlayerAction, type Refusal } from '../game/engine';
-import { MAX_PLAYERS, MIN_PLAYERS } from '../game/cards';
-import type { End } from '../game/sets';
-import { viewFor, type GameView } from '../game/view';
-import { isInteger, type Rules } from './rules';
+import { apply, refusals, startGame, type Game, type Options, type PlayerAction, type Refusal } from './engine';
+import { MAX_PLAYERS, MIN_PLAYERS } from '../cards';
+import type { End } from './sets';
+import { viewFor, type GameView } from './view';
+import { isInteger, type Rules } from '../rules';
 
 const MAX_SETS = 20; // players may lay down more sets than the hand requires
 const MAX_CARDS = 60;

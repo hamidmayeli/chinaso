@@ -29,8 +29,8 @@ Phones on the same network can open the dev server by its IP address, but instal
 
 | Folder | What is in it |
 | --- | --- |
-| `src/game` | The rules of Chinaso as pure functions. `engine.ts` applies an action to the game or refuses it, `view.ts` makes what one player may see, `layout.ts` is how a player arranged their hand. |
-| `src/games` | The other games. `rules.ts` is what every game offers to the room, `registry.ts` lists them, `table.ts` and `tricks.ts` are what they have in common. To add a game, add it there and in `src/pages/screens.tsx`; the compiler names the rest. |
+| `src/games/chinaso` | The rules of Chinaso as pure functions. `engine.ts` applies an action to the game or refuses it, `view.ts` makes what one player may see, `leftover.ts` finds the sets that are free at the end of a hand, `layout.ts` is how a player arranged their hand. |
+| `src/games` | All games, each in its own folder. `cards.ts` and `deal.ts` are the cards and the dealing, `rules.ts` is what every game offers to the room, `registry.ts` lists them, `table.ts` and `tricks.ts` are what the games other than Chinaso have in common. To add a game, add it there and in `src/pages/screens.tsx`; the compiler names the rest. |
 | `src/games/bots.ts` | The bots, one for each game, in `bot.ts` of that game. A bot decides from what a player in its seat may know: it never looks at other hands or the deck. For the card games it imagines many possible deals, plays each of them out quickly, and picks the move that does best on average. |
 | `src/multiplayer` | `hostSession.ts` owns the game and the players, `guestSession.ts` is the other phones. `transport.ts` is the only file that knows PeerJS; tests replace it with `src/test/fakeNetwork.ts`. |
 | `src/pages`, `src/components` | The screens. Host and guests use the same ones. |
@@ -47,6 +47,7 @@ Phones on the same network can open the dev server by its IP address, but instal
 
 - If more than one player wants a discard, the first one clockwise from the current player gets it. In the original, counting starts from the dealer.
 - With the required sets on the table, a player may lay down more sets, at the same time or on a later turn. The original forbids this.
+- Cards left in a hand that form a set are free when the hand ends, whether or not the hand requires that set. The app finds the split with the fewest points, and shows everyone's cards.
 - Going out in one turn is a chinaso, also when the last card is discarded.
 - 2 to 5 players use 2 decks, 6 to 8 use 3, and 9 or 10 use 4. Every deck has 2 jokers.
 

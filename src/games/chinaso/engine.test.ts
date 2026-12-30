@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { c, cs, seeded } from '../test/cards';
-import { act, botAction, context, everyCard, hoarderAction, newGame, now, refusal, system } from '../test/games';
-import { allCards, type CardId } from './cards';
+import { c, cs, seeded } from '../../test/cards';
+import { act, botAction, context, everyCard, hoarderAction, newGame, now, refusal, system } from '../../test/games';
+import { allCards, type CardId } from '../cards';
 import { apply, totals, UNDO_TIME, winners, type Context, type Game, type Seat } from './engine';
 import { readAs, type End } from './sets';
 
@@ -302,6 +302,37 @@ describe('going out', () => {
     expect(refusal(played, 'a', { type: 'discard', ...now(played), card: played.hand.hands.a[0] })).toBe('waitForClaims');
   });
 
+  describe('the cards that are left', () => {
+    const held = { b: '2H 2D 2S AH 3H', c: '2C 3C 4C 5C 6C' };
+
+    it('are free in sets, whatever the hand requires and whether or not they were laid down', () => {
+      const game = discard(setUp({ number: 7, hands: { a: 'KD', ...held }, table }), c('KD'));
+      expect(game.hand.down).not.toContain('c');
+      expect(game.results[0].points).toEqual({ a: 0, b: 4, c: 0 });
+    });
+
+    it('double after a chinaso', () => {
+      const game = setUp({ hands: { a: SETS, ...held } });
+      expect(act(game, 'a', { ...lay('7H 7S 7C', '9H 9S 9C'), ...now(game) }).results[0].points).toEqual({ a: 0, b: 8, c: 0 });
+    });
+
+    it('are free in sets when nobody wins', () => {
+      let game = setUp({ hands: { a: '2S 5S', b: '3S 7H 7S 7C', c: '4S 8S' }, draw: '', drew: false });
+      game.hand.dryTurns = 1;
+      for (const card of ['2S', '3S', '4S']) game = discard(drawn(game, 'discard'), c(card));
+      expect(game.results[0]).toMatchObject({ winner: null, points: { a: 15, b: 2, c: 11 } }); // b took the 2 of spades
+    });
+
+    it('are kept for everyone to see', () => {
+      const game = discard(setUp({ hands: { a: 'KD', ...held }, table }), c('KD'));
+      const { a, b, c: third } = game.hand.shown!;
+      expect(a).toEqual({ sets: [], loose: [] });
+      expect(b.sets.map(set => [...set].sort())).toEqual([cs('AH 2H 3H').sort()]);
+      expect([...b.loose].sort()).toEqual(cs('2D 2S').sort());
+      expect(third.loose).toEqual([]);
+    });
+  });
+
   describe('chinaso', () => {
     const layAll = (game: Game) => act(game, 'a', { ...lay('7H 7S 7C', '9H 9S 9C'), ...now(game) });
 
@@ -404,6 +435,12 @@ describe('players who are away', () => {
     const played = structuredClone(game);
     played.hand.hands.a = cs('2S 9D *');
     expect(skip(played).hand.discard.at(-1)).toBe(c('9D'));
+  });
+
+  it('leaves their free sets alone', () => {
+    const game = setUp({ hands: { a: 'KS KH KD 2C', b: '3S', c: '4S' } });
+    game.hand.turn.drawn = { card: c('9D'), from: 'deck' }; // already played on a set
+    expect(skip(game).hand.discard.at(-1)).toBe(c('2C'));
   });
 
   it('gives an open claim to whoever already asked', () => {

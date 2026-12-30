@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUITS, type Suit } from '../game/cards';
+import { SUITS, type Suit } from './cards';
 import { cs } from '../test/cards';
 import { sortTrickCards, suitOf } from './tricks';
 

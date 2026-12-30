@@ -1,5 +1,5 @@
 import { Choice } from '../../components/ui';
-import type { Options } from '../../game/engine';
+import type { Options } from '../../games/chinaso/engine';
 import { useLanguage } from '../../i18n/useLanguage';
 
 export default function ChinasoOptions({ options, onChange }: { options: Options; onChange: (options: Options) => void }) {

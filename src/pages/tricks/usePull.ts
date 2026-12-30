@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DragEvent, type MouseEvent, type PointerEvent } from 'react';
-import type { CardId } from '../../game/cards';
+import type { CardId } from '../../games/cards';
 
 const STARTS_AT = 8; // less is a tap
 const FAR = 70; // towards the middle of the table, or less if that is near

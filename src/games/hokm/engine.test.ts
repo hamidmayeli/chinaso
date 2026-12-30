@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CardId } from '../../game/cards';
-import { shuffle } from '../../game/deal';
+import type { CardId } from '../cards';
+import { shuffle } from '../deal';
 import { c, cs, seeded } from '../../test/cards';
 import type { Context, SystemAction } from '../rules';
 import { AUTO_AFTER, sideOf } from '../table';

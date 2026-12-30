@@ -1,12 +1,12 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { apply, type Game, type PlayerAction } from '../../game/engine';
-import { viewFor } from '../../game/view';
+import { apply, type Game, type PlayerAction } from '../../games/chinaso/engine';
+import { viewFor } from '../../games/chinaso/view';
 import LanguageProvider from '../../i18n/LanguageProvider';
 import type { RoomView } from '../../multiplayer/protocol';
 import { c, cs } from '../../test/cards';
 import { context, newGame, now } from '../../test/games';
-import Table from './Table';
+import Table from './ChinasoTable';
 
 const flights: { onfinish?: () => void }[] = [];
 let isStill = false;

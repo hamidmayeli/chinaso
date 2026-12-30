@@ -1,5 +1,6 @@
-import type { CardId } from './cards';
+import type { CardId } from '../cards';
 import { HANDS, schedule } from './hands';
+import type { Leftover } from './leftover';
 import { activeSeats, canDrawFromDeck, canTakeDiscard, mayClaim, mustKeep, totals, winners, type Game, type GameEvent, type Result, type Seat, type TableSet } from './engine';
 
 /** Everything one player may know about the game. This is all that ever leaves the host's phone. */
@@ -17,6 +18,8 @@ export type GameView = {
   offer: { id: number; card: CardId; by: Seat | null; canClaim: boolean; answer: boolean | null; remainingMs: number | null } | null;
   /** A discard that its player may ask to have back. Until they do, only they know. `remainingMs` is null until then. */
   undo: { id: number; seat: Seat; card: CardId; waitingFor: Seat[]; remainingMs: number | null } | null;
+  /** Everyone's cards after the hand. Null before that, and when the game stopped in the middle of it. */
+  shown: Record<Seat, Leftover> | null;
   results: Result[];
   winners: Seat[];
   events: GameEvent[];
@@ -64,6 +67,7 @@ export function viewFor(game: Game, you: Seat, now: number): GameView {
       waitingFor: undo.asked ? activeSeats(game).filter(seat => seat !== undo.seat && !undo.asked!.agreed.includes(seat)) : [],
       remainingMs: undo.asked && Math.max(0, undo.asked.deadline - now),
     } : null,
+    shown: hand.shown ?? null,
     results: game.results,
     winners: winners(game),
     events: game.events,

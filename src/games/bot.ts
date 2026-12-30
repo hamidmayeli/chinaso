@@ -1,5 +1,5 @@
-import type { CardId } from '../game/cards';
-import { shuffle, type Random } from '../game/deal';
+import type { CardId } from './cards';
+import { shuffle, type Random } from './deal';
 import type { Seat } from './rules';
 
 /** What a bot does now, or null while it has nothing to do. It may only use what a player in that seat would know. */

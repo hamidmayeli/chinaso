@@ -37,7 +37,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
       layDown: {
         title: 'Lay down',
         steps: { lay: 'You have everything this hand needs. Tap Lay down, and confirm.' },
-        done: 'Your sets are on the table, and they no longer count against you.',
+        done: 'Your sets are on the table. From now on you can add cards to any set, to get rid of the rest.',
       },
       add: {
         title: 'Add to a set',
@@ -216,7 +216,7 @@ export const lessonTexts: Record<Language, { shared: Record<string, string>; les
       layDown: {
         title: 'چیدن',
         steps: { lay: 'هر چه این دست می‌خواهد داری. «بچین» را بزن و تأیید کن.' },
-        done: 'گروه‌هایت روی میز است و دیگر به امتیازت اضافه نمی‌شود.',
+        done: 'گروه‌هایت روی میز است. از حالا می‌توانی به هر گروهی کارت اضافه کنی تا از بقیهٔ کارت‌هایت خلاص شوی.',
       },
       add: {
         title: 'اضافه کردن به یک گروه',

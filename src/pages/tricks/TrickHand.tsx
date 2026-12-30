@@ -1,5 +1,5 @@
 import PlayCard from '../../components/PlayCard';
-import type { CardId } from '../../game/cards';
+import type { CardId } from '../../games/cards';
 import { useLanguage } from '../../i18n/useLanguage';
 import type { PullProps } from './usePull';
 

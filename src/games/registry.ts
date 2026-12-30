@@ -1,6 +1,6 @@
-import type { Game, Options, PlayerAction } from '../game/engine';
-import type { GameView } from '../game/view';
-import { chinaso } from './chinaso';
+import type { Game, Options, PlayerAction } from './chinaso/engine';
+import type { GameView } from './chinaso/view';
+import { chinaso } from './chinaso/rules';
 import { hokm, type HokmAction, type HokmGame, type HokmOptions, type HokmView } from './hokm/engine';
 import { pasur, type PasurAction, type PasurGame, type PasurOptions, type PasurView } from './pasur/engine';
 import type { BaseGame, Rules } from './rules';

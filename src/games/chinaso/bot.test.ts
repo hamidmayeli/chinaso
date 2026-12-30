@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { c, cs } from '../test/cards';
-import { setsFrom } from './bot';
-import { isJoker } from './cards';
+import { c, cs, seeded } from '../../test/cards';
+import { newGame, now } from '../../test/games';
+import { chinasoBot, setsFrom } from './bot';
+import { isJoker } from '../cards';
 import { readings } from './sets';
 
 const kinds = (sets: number[][] | null) => sets?.map(set => readings(set)[0]?.kind);
@@ -24,5 +25,15 @@ describe('the sets a bot lays down', () => {
 
   it('get everything else that fits', () => {
     expect(setsFrom(cs('4S 4H 4C 4D 2H'), { trios: 1, straights: 0 })!.map(set => set.length)).toEqual([4]);
+  });
+});
+
+describe('the discard of a bot', () => {
+  it('leaves sets alone that would be free at the end, even if this hand does not require them', () => {
+    const game = newGame(3);
+    const { seat } = game.hand.turn;
+    game.hand = { ...game.hand, number: 2, offer: null, turn: { ...game.hand.turn, drawn: { card: c('9C'), from: 'deck' } } };
+    game.hand.hands[seat] = cs('2S 3S 4S 6H 7H KC KH KD 9C');
+    expect(chinasoBot(game, seat, seeded(1))).toEqual({ type: 'discard', ...now(game), card: c('9C') });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { c, cs } from '../test/cards';
+import { c, cs } from '../../test/cards';
 import { jokerRank, placements, readAs, readings, type Meld } from './sets';
 
 const read = (names: string) => readings(cs(names));

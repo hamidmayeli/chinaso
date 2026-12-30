@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/ui';
-import type { CardId } from '../game/cards';
+import type { CardId } from '../games/cards';
 import { RULES, rulesOf, type AnyAction } from '../games/registry';
 import type { Seat, SystemAction } from '../games/rules';
 import { lessonTexts } from '../i18n/lessons';
